@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zbiornik-on-2500-v20';
+const CACHE_NAME = 'zbiornik-on-2500-v20-r2';
 const ASSETS = [
   './',
   './index.html',

@@ -34,17 +34,17 @@
     }
     @keyframes redAlertGlow {
       0%, 100% {
-        box-shadow: 0 0 12px rgba(244, 63, 94, 0.45), inset 0 0 10px rgba(244, 63, 94, 0.2);
+        box-shadow: 0 0 12px rgba(244, 63, 94, 0.5), inset 0 0 10px rgba(244, 63, 94, 0.22);
         border-color: #f43f5e;
       }
       50% {
-        box-shadow: 0 0 24px rgba(244, 63, 94, 0.85), inset 0 0 16px rgba(244, 63, 94, 0.35);
+        box-shadow: 0 0 24px rgba(244, 63, 94, 0.9), inset 0 0 18px rgba(244, 63, 94, 0.38);
         border-color: #fda4af;
       }
     }
     .limit-exceeded-glow {
-      animation: redAlertGlow 1.6s infinite ease-in-out;
-      background-color: rgba(136, 19, 55, 0.55) !important;
+      animation: redAlertGlow 1.5s infinite ease-in-out;
+      background-color: rgba(136, 19, 55, 0.6) !important;
       border-color: #f43f5e !important;
     }
   </style>
@@ -98,6 +98,7 @@
           <div class="text-right">
             <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Aktualna cena</span>
             <span id="currentPriceText" class="text-base font-extrabold text-emerald-400">6.10 zł/L</span>
+            <span id="tankValueText" class="text-[10px] text-slate-400 block">Wartość: 0 zł</span>
           </div>
         </div>
         <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5">
@@ -115,30 +116,44 @@
 
     <!-- ZAKŁADKA 1: ZATANKUJ -->
     <section id="tab-refuel" class="space-y-4">
-      <!-- KTO TANKUJE -->
+      <!-- 1. KTO TANKUJE (PROFILE) -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
-        <div class="flex justify-between items-center mb-2">
+        <div class="flex justify-between items-center mb-2 gap-2">
           <label class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Kto tankuje?</label>
-          <span id="savedProfileHint" class="text-[11px] text-amber-400 font-medium"></span>
+          <div class="flex items-center gap-1.5">
+            <span id="savedProfileHint" class="text-[11px] text-amber-400 font-medium"></span>
+            <button type="button" onclick="pinCurrentUserToDevice()" title="Zapamiętaj mój profil na tym telefonie" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-400">
+              📌 Mój telefon
+            </button>
+          </div>
         </div>
+
         <div id="userButtons" class="grid grid-cols-2 gap-2 mb-2.5"></div>
+
         <!-- BANER LIMITU WYBRANEJ OSOBY -->
         <div id="userLimitBanner" class="hidden mb-2.5 rounded-xl px-3 py-2 text-xs font-bold border transition-all"></div>
+
+        <!-- DODAWANIE NOWEGO PROFILU -->
         <div class="flex gap-2">
-          <input id="customUserInput" type="text" placeholder="Inna osoba (wpisz imię)..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-          <button onclick="addCustomUser()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-amber-400">
-            Wybierz
+          <input id="customUserInput" type="text" placeholder="Nowy profil / osoba (wpisz imię)..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <button type="button" onclick="addCustomUser()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-amber-400 shrink-0">
+            + Dodaj profil
           </button>
         </div>
       </div>
 
-      <!-- ILE LITRÓW + SKANER OCR -->
+      <!-- 2. ILE LITRÓW + SKANER OCR -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
         <div class="flex justify-between items-center mb-2">
           <label class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Ilość zatankowanych litrów</label>
-          <button onclick="triggerCameraOCR()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-bold shadow">
-            📷 Skanuj licznik
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button id="fillRemainingLimitBtn" type="button" onclick="fillRemainingUserLimit()" class="hidden px-2.5 py-1.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-[11px] font-bold">
+              Reszta limitu
+            </button>
+            <button type="button" onclick="triggerCameraOCR()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-bold shadow">
+              📷 Skanuj licznik
+            </button>
+          </div>
           <input id="ocrFileInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleOCRImage(event)" />
         </div>
 
@@ -146,7 +161,7 @@
         <div id="ocrBox" class="hidden mb-3 bg-slate-950 border border-sky-500/40 rounded-xl p-3">
           <div class="flex items-center justify-between mb-2">
             <span id="ocrStatus" class="text-xs font-bold text-sky-400">Analizuję zdjęcie licznika...</span>
-            <button onclick="closeOCRBox()" class="text-xs text-slate-400 hover:text-white px-2">✕</button>
+            <button type="button" onclick="closeOCRBox()" class="text-xs text-slate-400 hover:text-white px-2">✕</button>
           </div>
           <div class="flex gap-3 items-center">
             <img id="ocrPreview" src="" alt="Podgląd licznika" class="w-24 h-16 object-cover rounded-lg border border-slate-700 bg-black" />
@@ -163,16 +178,16 @@
         </div>
 
         <div class="grid grid-cols-6 gap-1.5">
-          <button onclick="addLiters(10)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+10</button>
-          <button onclick="addLiters(20)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+20</button>
-          <button onclick="addLiters(50)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+50</button>
-          <button onclick="addLiters(100)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+100</button>
-          <button onclick="addLiters(200)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+200</button>
-          <button onclick="clearLiters()" title="Wyczyść" class="py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800/60 active:scale-95 text-xs font-extrabold text-rose-300">Wyczyść</button>
+          <button type="button" onclick="addLiters(10)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+10</button>
+          <button type="button" onclick="addLiters(20)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+20</button>
+          <button type="button" onclick="addLiters(50)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+50</button>
+          <button type="button" onclick="addLiters(100)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+100</button>
+          <button type="button" onclick="addLiters(200)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+200</button>
+          <button type="button" onclick="clearLiters()" title="Wyczyść" class="py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800/60 active:scale-95 text-xs font-extrabold text-rose-300">Wyczyść</button>
         </div>
       </div>
 
-      <!-- POJAZD / MASZYNA -->
+      <!-- 3. POJAZD / MASZYNA -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
         <div class="flex justify-between items-center mb-2">
           <label class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Pojazd / Maszyna (opcjonalnie)</label>
@@ -181,7 +196,9 @@
           </button>
           <input id="vehiclePhotoInput" type="file" accept="image/*" class="hidden" onchange="handleVehiclePhotoUpload(event)" />
         </div>
+
         <div id="vehicleButtons" class="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-2.5"></div>
+
         <div class="flex gap-2 mb-2">
           <input id="customVehicleInput" type="text" placeholder="Nowy pojazd lub maszyna..." class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
           <select id="customVehicleType" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs font-bold text-sky-400 focus:outline-none focus:border-sky-500">
@@ -192,6 +209,7 @@
             Dodaj
           </button>
         </div>
+
         <div class="flex gap-2 items-center">
           <input id="vehicleInput" type="text" oninput="syncMeterFieldVisibility()" placeholder="Lub wpisz inny pojazd / notatkę..." class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
           <div id="meterMiniBox" class="hidden flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
@@ -199,10 +217,15 @@
             <input id="meterInput" type="number" inputmode="decimal" step="0.1" placeholder="licznik" class="w-24 bg-transparent text-sm font-bold text-white placeholder-slate-500 focus:outline-none text-right" />
           </div>
         </div>
+
         <div id="vehicleLastInfo" class="hidden mt-2 text-[11px] text-slate-400 bg-slate-950/80 border border-slate-800/90 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <span id="vehicleLastInfoText" class="truncate"></span>
-          <button type="button" onclick="removeSelectedVehicle()" class="text-rose-400 hover:text-rose-300 font-bold shrink-0">Usuń pojazd</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="triggerVehiclePhotoUpload()" class="text-sky-400 hover:text-sky-300 font-bold">📷 Foto</button>
+            <button type="button" onclick="removeSelectedVehicle()" class="text-rose-400 hover:text-rose-300 font-bold">Usuń</button>
+          </div>
         </div>
+
         <div class="mt-2.5 pt-2.5 border-t border-slate-800/80">
           <div class="flex flex-wrap gap-1.5 mb-1.5">
             <button type="button" onclick="setRefuelNotePreset('Robota w polu')" class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 hover:border-amber-500/60 text-[10px] font-bold text-slate-300">🌾 Robota w polu</button>
@@ -217,10 +240,13 @@
       <!-- PODSUMOWANIE I PRZYCISK ZATANKUJ -->
       <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 shadow-lg">
         <div class="flex justify-between items-center mb-3">
-          <span class="text-xs font-semibold text-slate-400">Wartość tego tankowania:</span>
+          <div>
+            <span class="text-xs font-semibold text-slate-400 block">Wartość tego tankowania:</span>
+            <span id="afterRefuelTankHint" class="text-[11px] text-slate-500"></span>
+          </div>
           <span id="liveCostText" class="text-2xl font-black text-amber-400">0.00 zł</span>
         </div>
-        <button onclick="submitRefuel()" class="w-full py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black text-base tracking-wide shadow-lg shadow-amber-500/20">
+        <button type="button" onclick="submitRefuel()" class="w-full py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black text-base tracking-wide shadow-lg shadow-amber-500/20">
           ⛽ ZATANKUJ I ZAPISZ
         </button>
       </div>
@@ -228,21 +254,29 @@
 
     <!-- ZAKŁADKA 2: HISTORIA -->
     <section id="tab-history" class="hidden space-y-3">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
         <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">Historia operacji</h2>
-        <select id="historyFilterUser" onchange="renderHistory()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-amber-400 focus:outline-none">
-          <option value="ALL">Wszyscy użytkownicy</option>
-        </select>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="exportHistoryCSV()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-emerald-400">
+            📥 CSV
+          </button>
+          <select id="historyFilterUser" onchange="renderHistory()" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-400 focus:outline-none">
+            <option value="ALL">Wszystkie osoby</option>
+          </select>
+          <select id="historyFilterVehicle" onchange="renderHistory()" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-sky-400 focus:outline-none">
+            <option value="ALL">Wszystkie pojazdy</option>
+          </select>
+        </div>
       </div>
       <div id="historyList" class="space-y-2.5"></div>
     </section>
 
-    <!-- ZAKŁADKA 3: STATYSTYKI I LIMITY -->
+    <!-- ZAKŁADKA 3: LIMITY I STATYSTYKI -->
     <section id="tab-stats" class="hidden space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
         <div class="flex items-center justify-between mb-1">
           <h2 class="text-sm font-extrabold uppercase tracking-wider text-amber-400">Limity i rozliczenie osób</h2>
-          <button type="button" onclick="openDeliveryModal()" class="text-[11px] font-bold text-sky-400 hover:underline">Edytuj limity</button>
+          <button type="button" onclick="openDeliveryModal()" class="text-[11px] font-bold text-sky-400 hover:underline">+ Dostawa / Limity</button>
         </div>
         <p id="limitCycleInfoText" class="text-[11px] text-slate-400 mb-3">Okres limitów: od początku</p>
         <div id="userStatsList" class="space-y-2.5"></div>
@@ -276,7 +310,7 @@
     <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-lg p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-black text-emerald-400">+ Nowa dostawa paliwa</h3>
-        <button onclick="closeDeliveryModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+        <button type="button" onclick="closeDeliveryModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
 
       <div class="space-y-3">
@@ -319,9 +353,9 @@
           <div id="deliveryUserLimitsList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
 
           <div class="flex gap-2 mt-2">
-            <input id="deliveryNewUserInput" type="text" placeholder="Dodaj nową osobę do limitów..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <input id="deliveryNewUserInput" type="text" placeholder="Dodaj nowy profil do limitów..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
             <button type="button" onclick="addUserInsideDeliveryModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-400">
-              + Osoba
+              + Profil
             </button>
           </div>
 
@@ -331,19 +365,19 @@
           </label>
         </div>
 
-        <button onclick="submitDelivery()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black text-base shadow-lg mt-2">
+        <button type="button" onclick="submitDelivery()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black text-base shadow-lg mt-2">
           ✅ ZATWIERDŹ DOSTAWĘ I LIMITY
         </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: USTAWIENIA -->
+  <!-- MODAL: USTAWIENIA (PROFILE, POJAZDY, ZDJĘCIA, ZBIORNIK) -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-lg p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-black text-white">⚙️ Ustawienia zbiornika</h3>
-        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+        <h3 class="text-lg font-black text-white">⚙️ Ustawienia i profile</h3>
+        <button type="button" onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
 
       <div class="space-y-4 text-sm">
@@ -362,12 +396,34 @@
           </div>
         </div>
 
+        <!-- PROFILE I LIMITY -->
         <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
-          <div class="text-xs font-bold uppercase text-slate-400 mb-2">Osoby i ich limity (L)</div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase text-amber-400">Profile osób i ich limity (L)</span>
+            <span class="text-[10px] text-slate-500">📌 = domyślny na telefonie</span>
+          </div>
           <div id="settingsUsersList" class="space-y-2 mb-2"></div>
           <div class="flex gap-2">
-            <input id="settingsNewUserInput" type="text" placeholder="Nowa osoba..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white" />
-            <button type="button" onclick="addUserInSettings()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-amber-400">Dodaj</button>
+            <input id="settingsNewUserInput" type="text" placeholder="Wpisz imię nowego profilu..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            <button type="button" onclick="addUserInSettings()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-400">+ Dodaj profil</button>
+          </div>
+        </div>
+
+        <!-- POJAZDY I MASZYNY + ZDJĘCIA -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase text-sky-400">Pojazdy, maszyny i zdjęcia</span>
+            <span class="text-[10px] text-slate-500">Kliknij 📷 aby dodać/zmienić zdjęcie</span>
+          </div>
+          <div id="settingsVehiclesList" class="space-y-2 max-h-52 overflow-y-auto pr-1 mb-2"></div>
+          <input id="settingsVehiclePhotoInput" type="file" accept="image/*" class="hidden" onchange="handleSettingsVehiclePhoto(event)" />
+          <div class="flex gap-1.5">
+            <input id="settingsNewVehicleName" type="text" placeholder="Nowy pojazd / maszyna..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white" />
+            <select id="settingsNewVehicleType" class="bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-sky-400">
+              <option value="KM">km</option>
+              <option value="MTH">mth</option>
+            </select>
+            <button type="button" onclick="addVehicleInSettings()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-amber-400 shrink-0">+ Dodaj</button>
           </div>
         </div>
 
@@ -392,10 +448,21 @@
             🔄 Zeruj licznik limitów
           </button>
           <button type="button" onclick="resetDemoData()" class="py-2.5 rounded-xl bg-rose-950/70 border border-rose-800 text-xs font-bold text-rose-300">
-            🗑️ Wyczyść testy
+            🗑️ Wyczyść historię
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL WYBORU POJAZDU DO ZDJĘCIA (GDY ŻADEN NIE JEST ZAZNACZONY) -->
+  <div id="pickVehicleForPhotoModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="text-sm font-black text-sky-400">🖼️ Wybierz pojazd do zdjęcia</h4>
+        <button type="button" onclick="closePickVehicleForPhotoModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+      </div>
+      <div id="pickVehiclePhotoList" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
     </div>
   </div>
 
@@ -404,24 +471,34 @@
 
 <script>
 const STORAGE_KEY = 'zbiornik_on_2500_v20';
+const DEVICE_PROFILE_KEY = 'zbiornik_on_2500_device_profile';
+
+const DEFAULT_VEHICLES = [
+  { name: 'JCB Fastrac 185-65', type: 'MTH', category: 'tractor', photo: '' },
+  { name: 'Zetor 7211', type: 'MTH', category: 'tractor', photo: '' },
+  { name: 'Massey Ferguson 3095', type: 'MTH', category: 'tractor', photo: '' },
+  { name: 'Ursus C-385', type: 'MTH', category: 'tractor', photo: '' },
+  { name: 'Kia Sorento 2.5', type: 'KM', category: 'car', photo: '' },
+  { name: 'Volvo FH Aero 500', type: 'KM', category: 'truck', photo: '' },
+  { name: 'Fiat Panda', type: 'KM', category: 'car', photo: '' },
+  { name: 'Kombajn zbożowy', type: 'MTH', category: 'harvester', photo: '' },
+  { name: 'Ładowarka / Koparka', type: 'MTH', category: 'loader', photo: '' },
+  { name: 'Kanister / Baniak', type: 'KM', category: 'can', photo: '' }
+];
 
 const DEFAULT_STATE = {
   capacity: 2500,
   level: 1850,
   pricePerLiter: 6.10,
-  users: ['Artek', 'Tata', 'Brat', 'Gość'],
+  users: ['Artek', 'Tata', 'Mama', 'Paulina'],
   userLimits: {
     'Artek': 600,
     'Tata': 800,
-    'Brat': 400
+    'Mama': 300,
+    'Paulina': 300
   },
   limitCycleStart: 0,
-  vehicles: [
-    { name: 'JCB Fastrac', type: 'MTH', photo: '' },
-    { name: 'Zetor 7211', type: 'MTH', photo: '' },
-    { name: 'MF 3095', type: 'MTH', photo: '' },
-    { name: 'Kia Sorento', type: 'KM', photo: '' }
-  ],
+  vehicles: structuredClone(DEFAULT_VEHICLES),
   selectedUser: 'Artek',
   selectedVehicle: '',
   kioskMode: false,
@@ -431,15 +508,44 @@ const DEFAULT_STATE = {
 
 let state = loadState();
 let currentTab = 'refuel';
+let pendingPhotoVehicleName = '';
+let pendingSettingsPhotoIndex = -1;
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('zbiornik_on_2500_v19') || localStorage.getItem('zbiornik_on_2500');
-    if (!raw) return structuredClone(DEFAULT_STATE);
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem('zbiornik_on_2500_v19') ||
+      localStorage.getItem('zbiornik_on_2500');
+    const pinnedProfile = localStorage.getItem(DEVICE_PROFILE_KEY) || '';
+    if (!raw) {
+      const fresh = structuredClone(DEFAULT_STATE);
+      if (pinnedProfile && fresh.users.includes(pinnedProfile)) {
+        fresh.selectedUser = pinnedProfile;
+      }
+      return fresh;
+    }
     const parsed = JSON.parse(raw);
+    const mergedUsers = Array.isArray(parsed.users) && parsed.users.length
+      ? parsed.users.filter(u => u !== 'Gość')
+      : structuredClone(DEFAULT_STATE.users);
+    const mergedVehicles = Array.isArray(parsed.vehicles) && parsed.vehicles.length
+      ? parsed.vehicles
+      : structuredClone(DEFAULT_VEHICLES);
+
+    let selUser = parsed.selectedUser || '';
+    if (pinnedProfile && mergedUsers.includes(pinnedProfile)) {
+      selUser = pinnedProfile;
+    } else if (!mergedUsers.includes(selUser)) {
+      selUser = mergedUsers[0] || '';
+    }
+
     return {
       ...structuredClone(DEFAULT_STATE),
       ...parsed,
+      users: mergedUsers,
+      vehicles: mergedVehicles,
+      selectedUser: selUser,
       userLimits: parsed.userLimits || {},
       limitCycleStart: Number(parsed.limitCycleStart || 0),
       operations: Array.isArray(parsed.operations) ? parsed.operations : []
@@ -485,13 +591,19 @@ async function pullFromFirebase() {
     const res = await fetch(cleanUrl);
     const data = await res.json();
     if (data && typeof data === 'object') {
+      const pinnedProfile = localStorage.getItem(DEVICE_PROFILE_KEY) || '';
       state = {
         ...structuredClone(DEFAULT_STATE),
         ...data,
+        users: Array.isArray(data.users) ? data.users.filter(u => u !== 'Gość') : structuredClone(DEFAULT_STATE.users),
+        vehicles: Array.isArray(data.vehicles) && data.vehicles.length ? data.vehicles : structuredClone(DEFAULT_VEHICLES),
         userLimits: data.userLimits || {},
         limitCycleStart: Number(data.limitCycleStart || 0),
         operations: Array.isArray(data.operations) ? data.operations : []
       };
+      if (pinnedProfile && state.users.includes(pinnedProfile)) {
+        state.selectedUser = pinnedProfile;
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
     }
@@ -512,7 +624,7 @@ function showToast(msg, isError = false) {
 }
 
 // ==========================================
-// OBLICZANIE LIMITÓW UŻYTKOWNIKÓW
+// PROFILE I LIMITY UŻYTKOWNIKÓW
 // ==========================================
 function getUserLimitStatus(userName, extraLiters = 0) {
   const limit = Number(state.userLimits?.[userName] || 0);
@@ -538,20 +650,53 @@ function getUserLimitStatus(userName, extraLiters = 0) {
   };
 }
 
+function pinCurrentUserToDevice() {
+  if (!state.selectedUser) {
+    showToast('Najpierw wybierz swój profil!', true);
+    return;
+  }
+  const currentPin = localStorage.getItem(DEVICE_PROFILE_KEY);
+  if (currentPin === state.selectedUser) {
+    localStorage.removeItem(DEVICE_PROFILE_KEY);
+    showToast(`Odpięto profil ${state.selectedUser} od tego telefonu.`);
+  } else {
+    localStorage.setItem(DEVICE_PROFILE_KEY, state.selectedUser);
+    showToast(`📌 Zapamiętano profil "${state.selectedUser}" na tym telefonie!`);
+  }
+  renderUsers();
+}
+
+function fillRemainingUserLimit() {
+  if (!state.selectedUser) return;
+  const st = getUserLimitStatus(state.selectedUser);
+  if (!st.hasLimit) return;
+  const rem = Math.max(0, Math.round((st.limit - st.used) * 10) / 10);
+  document.getElementById('litersInput').value = rem;
+  updateLiveCost();
+}
+
 function updateUserLimitBanner() {
   const banner = document.getElementById('userLimitBanner');
   const litersInput = document.getElementById('litersInput');
+  const fillRemBtn = document.getElementById('fillRemainingLimitBtn');
   const user = state.selectedUser;
   const typedLiters = parseFloat(litersInput?.value) || 0;
   const st = getUserLimitStatus(user, typedLiters);
 
   if (!user || !st.hasLimit) {
     banner.classList.add('hidden');
+    fillRemBtn.classList.add('hidden');
     litersInput.classList.remove('border-rose-500', 'bg-rose-950/30');
     return;
   }
 
   banner.classList.remove('hidden');
+  if (st.limit - st.used > 0) {
+    fillRemBtn.classList.remove('hidden');
+    fillRemBtn.textContent = `Max limit (${(st.limit - st.used).toFixed(0)} L)`;
+  } else {
+    fillRemBtn.classList.add('hidden');
+  }
 
   if (st.exceeded || st.willExceed) {
     const overBy = (st.projected - st.limit).toFixed(1);
@@ -567,17 +712,19 @@ function updateUserLimitBanner() {
 }
 
 // ==========================================
-// RENDEROWANIE INTERFEJSU
+// RENDEROWANIE GŁÓWNE
 // ==========================================
 function renderHeader() {
   const cap = Number(state.capacity) || 2500;
   const lvl = Math.max(0, Number(state.level) || 0);
+  const price = Number(state.pricePerLiter) || 0;
   const pct = Math.min(100, Math.max(0, (lvl / cap) * 100));
 
   document.getElementById('tankLevelText').textContent = lvl.toFixed(1);
   document.getElementById('tankCapText').textContent = cap;
   document.getElementById('tankPctText').textContent = pct.toFixed(0) + '%';
-  document.getElementById('currentPriceText').textContent = Number(state.pricePerLiter || 0).toFixed(2) + ' zł/L';
+  document.getElementById('currentPriceText').textContent = price.toFixed(2) + ' zł/L';
+  document.getElementById('tankValueText').textContent = 'Wartość: ' + Math.round(lvl * price).toLocaleString('pl-PL') + ' zł';
 
   const bar = document.getElementById('tankBar');
   bar.style.width = pct + '%';
@@ -597,27 +744,39 @@ function renderHeader() {
 function renderUsers() {
   const container = document.getElementById('userButtons');
   const hint = document.getElementById('savedProfileHint');
-  hint.textContent = state.selectedUser ? `Wybrano: ${state.selectedUser}` : 'Wybierz osobę';
+  const pinnedProfile = localStorage.getItem(DEVICE_PROFILE_KEY) || '';
+
+  if (pinnedProfile) {
+    hint.textContent = `📌 ${pinnedProfile}`;
+  } else if (state.selectedUser) {
+    hint.textContent = `Wybrano: ${state.selectedUser}`;
+  } else {
+    hint.textContent = '';
+  }
 
   container.innerHTML = state.users.map(user => {
     const isSelected = state.selectedUser === user;
+    const isPinned = pinnedProfile === user;
     const st = getUserLimitStatus(user);
 
     let btnClass = '';
     let subText = '';
+    let barHtml = '';
 
     if (st.exceeded) {
-      // PRZEKROCZONY LIMIT -> ŚWIECI NA CZERWONO!
       btnClass = isSelected
         ? 'limit-exceeded-glow border-2 border-rose-400 text-white ring-2 ring-rose-400/70'
         : 'limit-exceeded-glow border-2 border-rose-500 text-rose-100';
       subText = `<div class="text-[10px] font-black text-rose-200 mt-0.5">🔴 ${st.used.toFixed(0)}/${st.limit} L (PRZEKROCZONO!)</div>`;
+      barHtml = `<div class="w-full h-1.5 bg-rose-950 rounded-full overflow-hidden mt-1.5"><div class="h-full bg-rose-400 w-full"></div></div>`;
     } else if (st.hasLimit) {
       btnClass = isSelected
         ? 'bg-amber-500 text-slate-950 border-2 border-amber-300 shadow-lg shadow-amber-500/20'
         : 'bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700';
       const left = Math.max(0, st.limit - st.used).toFixed(0);
+      const pct = Math.min(100, Math.round((st.used / st.limit) * 100));
       subText = `<div class="text-[10px] font-bold ${isSelected ? 'text-slate-900' : 'text-emerald-400'} mt-0.5">Limit: ${st.used.toFixed(0)}/${st.limit} L (zost. ${left}L)</div>`;
+      barHtml = `<div class="w-full h-1.5 ${isSelected ? 'bg-amber-700/40' : 'bg-slate-800'} rounded-full overflow-hidden mt-1.5"><div class="h-full ${isSelected ? 'bg-slate-950' : 'bg-emerald-400'}" style="width:${pct}%"></div></div>`;
     } else {
       btnClass = isSelected
         ? 'bg-amber-500 text-slate-950 border-2 border-amber-300 shadow-lg shadow-amber-500/20'
@@ -627,8 +786,12 @@ function renderUsers() {
 
     return `
       <button type="button" onclick="selectUser('${escapeAttr(user)}')" class="p-2.5 rounded-xl text-left transition active:scale-95 ${btnClass}">
-        <div class="font-extrabold text-sm leading-tight truncate">${escapeHtml(user)}</div>
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-extrabold text-sm leading-tight truncate">${escapeHtml(user)}</span>
+          ${isPinned ? '<span class="text-[10px]" title="Domyślny profil tego telefonu">📌</span>' : ''}
+        </div>
         ${subText}
+        ${barHtml}
       </button>
     `;
   }).join('');
@@ -648,6 +811,7 @@ function addCustomUser() {
   if (!name) return;
   if (!state.users.includes(name)) {
     state.users.push(name);
+    showToast(`Dodano nowy profil: ${name}`);
   }
   state.selectedUser = name;
   input.value = '';
@@ -672,30 +836,55 @@ function clearLiters() {
 
 function updateLiveCost() {
   const liters = parseFloat(document.getElementById('litersInput').value) || 0;
-  const cost = liters * (Number(state.pricePerLiter) || 0);
+  const price = Number(state.pricePerLiter) || 0;
+  const cost = liters * price;
   document.getElementById('liveCostText').textContent = cost.toFixed(2) + ' zł';
+
+  const hint = document.getElementById('afterRefuelTankHint');
+  if (liters > 0) {
+    const afterLvl = Math.max(0, Number(state.level) - liters).toFixed(1);
+    hint.textContent = `Po zatankowaniu zostanie: ${afterLvl} L`;
+  } else {
+    hint.textContent = '';
+  }
+
   updateUserLimitBanner();
 }
 
 // ==========================================
-// POJAZDY I MASZYNY
+// POJAZDY, MASZYNY I ZDJĘCIA
 // ==========================================
+function getVehicleBadgeIcon(v) {
+  const n = (v.name || '').toLowerCase();
+  if (v.category === 'harvester' || n.includes('kombajn') || n.includes('bizon')) return '🌾';
+  if (v.category === 'loader' || n.includes('kopark') || n.includes('ładowark')) return '🏗️';
+  if (v.category === 'truck' || n.includes('volvo') || n.includes('man') || n.includes('scania') || n.includes('tir')) return '🚛';
+  if (v.category === 'can' || n.includes('kanister') || n.includes('baniak')) return '⛽';
+  if (v.type === 'MTH') return '🚜';
+  return '🚙';
+}
+
 function renderVehicles() {
   const box = document.getElementById('vehicleButtons');
   box.innerHTML = state.vehicles.map(v => {
     const active = state.selectedVehicle === v.name;
-    const thumb = v.photo
-      ? `<img src="${v.photo}" class="w-full h-9 object-cover rounded-lg mb-1" />`
-      : `<div class="text-base mb-0.5">${v.type === 'MTH' ? '🚜' : '🚙'}</div>`;
+    const mediaHtml = v.photo
+      ? `<div class="relative w-full h-12 mb-1.5 rounded-lg overflow-hidden bg-slate-900 border border-slate-700/60">
+           <img src="${v.photo}" alt="${escapeAttr(v.name)}" class="w-full h-full object-cover" />
+         </div>`
+      : `<div class="w-full h-12 mb-1.5 rounded-lg bg-slate-900/90 border border-slate-800/80 flex items-center justify-center text-2xl">
+           ${getVehicleBadgeIcon(v)}
+         </div>`;
+
     return `
-      <button type="button" onclick="selectVehicle('${escapeAttr(v.name)}')" class="p-2 rounded-xl border text-center transition active:scale-95 ${
+      <button type="button" onclick="selectVehicle('${escapeAttr(v.name)}')" class="p-1.5 rounded-xl border text-center transition active:scale-95 flex flex-col justify-between ${
         active
-          ? 'bg-sky-500/20 border-sky-400 text-white'
+          ? 'bg-sky-500/20 border-2 border-sky-400 text-white shadow-md shadow-sky-500/15'
           : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
       }">
-        ${thumb}
-        <div class="text-[11px] font-extrabold truncate">${escapeHtml(v.name)}</div>
-        <div class="text-[9px] text-slate-400 uppercase">${v.type}</div>
+        ${mediaHtml}
+        <div class="text-[11px] font-extrabold leading-tight line-clamp-2 w-full">${escapeHtml(v.name)}</div>
+        <div class="text-[9px] font-bold ${active ? 'text-sky-300' : 'text-slate-500'} uppercase mt-0.5">${v.type}</div>
       </button>
     `;
   }).join('');
@@ -714,13 +903,19 @@ function addCustomVehicle() {
   const name = nameInput.value.trim();
   if (!name) return;
   if (!state.vehicles.some(v => v.name.toLowerCase() === name.toLowerCase())) {
-    state.vehicles.push({ name, type: typeSelect.value, photo: '' });
+    state.vehicles.push({
+      name,
+      type: typeSelect.value,
+      category: typeSelect.value === 'MTH' ? 'tractor' : 'car',
+      photo: ''
+    });
   }
   state.selectedVehicle = name;
   document.getElementById('vehicleInput').value = name;
   nameInput.value = '';
   saveState();
   renderVehicles();
+  showToast(`Dodano pojazd: ${name}`);
 }
 
 function removeSelectedVehicle() {
@@ -731,40 +926,82 @@ function removeSelectedVehicle() {
   document.getElementById('vehicleInput').value = '';
   saveState();
   renderVehicles();
+  showToast(`Usunięto pojazd: ${current}`);
 }
 
 function triggerVehiclePhotoUpload() {
-  if (!document.getElementById('vehicleInput').value.trim()) {
-    showToast('Najpierw wybierz lub wpisz pojazd!', true);
+  const typedName = document.getElementById('vehicleInput').value.trim() || state.selectedVehicle;
+  if (typedName) {
+    pendingPhotoVehicleName = typedName;
+    document.getElementById('vehiclePhotoInput').click();
     return;
   }
+  // Jeśli żaden pojazd nie jest wybrany, pokaż szybki wybór pojazdu
+  const list = document.getElementById('pickVehiclePhotoList');
+  list.innerHTML = state.vehicles.map(v => `
+    <button type="button" onclick="pickVehicleAndUploadPhoto('${escapeAttr(v.name)}')" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-sky-400 text-left flex items-center gap-2">
+      <span class="text-lg">${getVehicleBadgeIcon(v)}</span>
+      <span class="text-xs font-extrabold text-white truncate">${escapeHtml(v.name)}</span>
+    </button>
+  `).join('');
+  document.getElementById('pickVehicleForPhotoModal').classList.remove('hidden');
+}
+
+function closePickVehicleForPhotoModal() {
+  document.getElementById('pickVehicleForPhotoModal').classList.add('hidden');
+}
+
+function pickVehicleAndUploadPhoto(vName) {
+  closePickVehicleForPhotoModal();
+  state.selectedVehicle = vName;
+  document.getElementById('vehicleInput').value = vName;
+  renderVehicles();
+  pendingPhotoVehicleName = vName;
   document.getElementById('vehiclePhotoInput').click();
 }
 
-function handleVehiclePhotoUpload(e) {
-  const file = e.target.files?.[0];
-  const vName = document.getElementById('vehicleInput').value.trim();
-  if (!file || !vName) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const scale = Math.min(1, 240 / img.width);
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-      const found = state.vehicles.find(v => v.name === vName);
-      if (found) found.photo = dataUrl;
-      else state.vehicles.push({ name: vName, type: 'KM', photo: dataUrl });
-      saveState();
-      renderVehicles();
-      showToast('Zapisano zdjęcie pojazdu!');
+function compressImageToDataUrl(file, maxWidth = 360, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, maxWidth / img.width);
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
     };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleVehiclePhotoUpload(e) {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  const vName = pendingPhotoVehicleName || document.getElementById('vehicleInput').value.trim();
+  if (!file || !vName) return;
+  try {
+    const dataUrl = await compressImageToDataUrl(file, 360, 0.78);
+    const found = state.vehicles.find(v => v.name.toLowerCase() === vName.toLowerCase());
+    if (found) {
+      found.photo = dataUrl;
+    } else {
+      state.vehicles.push({ name: vName, type: 'KM', category: 'car', photo: dataUrl });
+    }
+    state.selectedVehicle = vName;
+    document.getElementById('vehicleInput').value = vName;
+    saveState();
+    renderVehicles();
+    showToast(`🖼️ Zapisano zdjęcie dla: ${vName}`);
+  } catch (err) {
+    showToast('Nie udało się wczytać zdjęcia.', true);
+  }
 }
 
 function syncMeterFieldVisibility() {
@@ -781,13 +1018,15 @@ function syncMeterFieldVisibility() {
   }
 
   const found = state.vehicles.find(v => v.name.toLowerCase() === vName.toLowerCase());
-  meterLabel.textContent = found?.type === 'MTH' ? 'mth' : 'km';
+  const unit = found?.type === 'MTH' ? 'mth' : 'km';
+  meterLabel.textContent = unit;
   meterBox.classList.remove('hidden');
 
-  const lastOp = state.operations.find(op => op.type === 'refuel' && op.vehicle?.toLowerCase() === vName.toLowerCase());
+  const vOps = state.operations.filter(op => op.type === 'refuel' && op.vehicle?.toLowerCase() === vName.toLowerCase());
+  const lastOp = vOps[0];
   lastInfo.classList.remove('hidden');
   if (lastOp) {
-    const mTxt = lastOp.meter ? ` • licznik: ${lastOp.meter} ${meterLabel.textContent}` : '';
+    const mTxt = lastOp.meter ? ` • licznik: ${lastOp.meter} ${unit}` : '';
     lastInfoText.textContent = `Ostatnio: ${lastOp.liters} L (${new Date(lastOp.timestamp).toLocaleDateString('pl-PL')}${mTxt})`;
   } else {
     lastInfoText.textContent = `Wybrany pojazd: ${vName}`;
@@ -807,6 +1046,7 @@ function triggerCameraOCR() {
 
 async function handleOCRImage(event) {
   const file = event.target.files?.[0];
+  event.target.value = '';
   if (!file) return;
   const box = document.getElementById('ocrBox');
   const status = document.getElementById('ocrStatus');
@@ -862,7 +1102,7 @@ function submitRefuel() {
   const note = document.getElementById('refuelNoteInput').value.trim();
 
   if (!user) {
-    showToast('Wybierz kto tankuje!', true);
+    showToast('Wybierz profil osoby, która tankuje!', true);
     return;
   }
   if (!liters || liters <= 0) {
@@ -889,7 +1129,8 @@ function submitRefuel() {
   });
 
   if (state.kioskMode) {
-    state.selectedUser = '';
+    const pinned = localStorage.getItem(DEVICE_PROFILE_KEY) || '';
+    state.selectedUser = pinned && state.users.includes(pinned) ? pinned : '';
   }
 
   document.getElementById('litersInput').value = '';
@@ -901,7 +1142,7 @@ function submitRefuel() {
 
   if (statusBefore.willExceed) {
     const over = (statusBefore.projected - statusBefore.limit).toFixed(1);
-    showToast(`⚠️ Zapisano ${liters} L (${user}) — UWAGA: przekroczono limit o ${over} L!`, true);
+    showToast(`🚨 Zapisano ${liters} L (${user}) — PRZEKROCZONO LIMIT o ${over} L!`, true);
   } else {
     showToast(`✅ Zapisano tankowanie: ${liters} L (${user})`);
   }
@@ -1039,23 +1280,32 @@ function submitDelivery() {
 }
 
 // ==========================================
-// HISTORIA I STATYSTYKI
+// HISTORIA, CSV I STATYSTYKI
 // ==========================================
 function renderHistory() {
-  const filterSelect = document.getElementById('historyFilterUser');
-  const prevVal = filterSelect.value;
-  filterSelect.innerHTML = `<option value="ALL">Wszyscy użytkownicy</option>` +
+  const filterUserSel = document.getElementById('historyFilterUser');
+  const prevUser = filterUserSel.value;
+  filterUserSel.innerHTML = `<option value="ALL">Wszystkie osoby</option>` +
     state.users.map(u => `<option value="${escapeAttr(u)}">${escapeHtml(u)}</option>`).join('');
-  if ([...filterSelect.options].some(o => o.value === prevVal)) {
-    filterSelect.value = prevVal;
-  }
+  if ([...filterUserSel.options].some(o => o.value === prevUser)) filterUserSel.value = prevUser;
 
-  const filterUser = filterSelect.value;
+  const filterVehSel = document.getElementById('historyFilterVehicle');
+  const prevVeh = filterVehSel.value;
+  filterVehSel.innerHTML = `<option value="ALL">Wszystkie pojazdy</option>` +
+    state.vehicles.map(v => `<option value="${escapeAttr(v.name)}">${escapeHtml(v.name)}</option>`).join('');
+  if ([...filterVehSel.options].some(o => o.value === prevVeh)) filterVehSel.value = prevVeh;
+
+  const fUser = filterUserSel.value;
+  const fVeh = filterVehSel.value;
   const list = document.getElementById('historyList');
-  const filtered = state.operations.filter(op => filterUser === 'ALL' || op.user === filterUser);
+  const filtered = state.operations.filter(op => {
+    const matchU = fUser === 'ALL' || op.user === fUser;
+    const matchV = fVeh === 'ALL' || op.vehicle === fVeh;
+    return matchU && matchV;
+  });
 
   if (!filtered.length) {
-    list.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">Brak zapisanych operacji.</div>`;
+    list.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">Brak zapisanych operacji dla wybranych filtrów.</div>`;
     return;
   }
 
@@ -1079,18 +1329,18 @@ function renderHistory() {
             <div class="text-[11px] text-slate-400 mt-0.5">${dateStr} ${op.note ? '• ' + escapeHtml(op.note) : ''}</div>
             ${limBadge}
           </div>
-          <button onclick="deleteOperation('${op.id}')" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1">✕</button>
+          <button type="button" onclick="deleteOperation('${op.id}')" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1">✕</button>
         </div>
       `;
     }
 
     const stNow = getUserLimitStatus(op.user);
     const redTag = stNow.exceeded
-      ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-rose-600 text-white">LIMIT PRZEKROCZONY</span>`
+      ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-rose-600 text-white">PRZEKROCZONY LIMIT</span>`
       : '';
 
     return `
-      <div class="bg-slate-900 border ${stNow.exceeded ? 'border-rose-500/60' : 'border-slate-800'} rounded-2xl p-3.5 flex justify-between items-start gap-2">
+      <div class="bg-slate-900 border ${stNow.exceeded ? 'border-rose-500/70' : 'border-slate-800'} rounded-2xl p-3.5 flex justify-between items-start gap-2">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-sm font-black text-white">${escapeHtml(op.user)}</span>
@@ -1105,7 +1355,7 @@ function renderHistory() {
             ${op.note ? ` • ${escapeHtml(op.note)}` : ''}
           </div>
         </div>
-        <button onclick="deleteOperation('${op.id}')" class="text-xs text-slate-500 hover:text-rose-400 px-2 py-1">✕</button>
+        <button type="button" onclick="deleteOperation('${op.id}')" class="text-xs text-slate-500 hover:text-rose-400 px-2 py-1">✕</button>
       </div>
     `;
   }).join('');
@@ -1121,6 +1371,27 @@ function deleteOperation(id) {
   saveState();
   renderAll();
   showToast('Usunięto wpis i skorygowano stan zbiornika.');
+}
+
+function exportHistoryCSV() {
+  const headers = ['Data', 'Typ', 'Osoba', 'Litry', 'Cena_zl_L', 'Wartosc_zl', 'Pojazd', 'Licznik', 'Notatka'];
+  const rows = state.operations.map(op => [
+    new Date(op.timestamp).toLocaleString('pl-PL'),
+    op.type === 'delivery' ? 'Dostawa' : 'Tankowanie',
+    op.user || '',
+    Number(op.liters || 0).toFixed(1).replace('.', ','),
+    Number(op.pricePerLiter || 0).toFixed(2).replace('.', ','),
+    Number(op.cost || 0).toFixed(2).replace('.', ','),
+    op.vehicle || '',
+    op.meter || '',
+    (op.note || '').replace(/;/g, ' ')
+  ]);
+  const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tankowania_2500L_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
 }
 
 function renderStats() {
@@ -1147,7 +1418,7 @@ function renderStats() {
 
     const statusLine = st.hasLimit
       ? (st.exceeded
-          ? `<span class="text-rose-300 font-black">🚨 PRZEKROCZONO o ${(st.used - st.limit).toFixed(1)} L (Limit: ${st.limit} L)</span>`
+          ? `<span class="text-rose-200 font-black">🚨 PRZEKROCZONO o ${(st.used - st.limit).toFixed(1)} L (Limit: ${st.limit} L)</span>`
           : `<span class="text-emerald-400 font-bold">Limit: ${st.used.toFixed(1)} / ${st.limit} L (zostało ${(st.limit - st.used).toFixed(1)} L)</span>`)
       : `<span class="text-slate-400">Brak przypisanego limitu</span>`;
 
@@ -1155,7 +1426,7 @@ function renderStats() {
       <div class="rounded-2xl p-3 ${cardStyle}">
         <div class="flex justify-between items-baseline mb-1">
           <span class="font-black text-sm text-white">${escapeHtml(user)}</span>
-          <span class="text-sm font-black ${st.exceeded ? 'text-rose-300' : 'text-amber-400'}">${st.used.toFixed(1)} L • ${cycleCost.toFixed(2)} zł</span>
+          <span class="text-sm font-black ${st.exceeded ? 'text-rose-200' : 'text-amber-400'}">${st.used.toFixed(1)} L • ${cycleCost.toFixed(2)} zł</span>
         </div>
         <div class="text-[11px] mb-1.5">${statusLine}</div>
         ${st.hasLimit ? `
@@ -1170,23 +1441,29 @@ function renderStats() {
   const vehicleMap = {};
   state.operations.filter(o => o.type === 'refuel').forEach(o => {
     const key = o.vehicle || 'Nieprzypisane';
-    vehicleMap[key] = (vehicleMap[key] || 0) + Number(o.liters || 0);
+    if (!vehicleMap[key]) vehicleMap[key] = { liters: 0, cost: 0, count: 0 };
+    vehicleMap[key].liters += Number(o.liters || 0);
+    vehicleMap[key].cost += Number(o.cost || 0);
+    vehicleMap[key].count += 1;
   });
 
-  const vEntries = Object.entries(vehicleMap).sort((a, b) => b[1] - a[1]);
+  const vEntries = Object.entries(vehicleMap).sort((a, b) => b[1].liters - a[1].liters);
   const vDiv = document.getElementById('vehicleStatsList');
   vDiv.innerHTML = vEntries.length
-    ? vEntries.map(([name, liters]) => `
+    ? vEntries.map(([name, info]) => `
         <div class="flex justify-between items-center bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
-          <span class="font-bold text-slate-200">${escapeHtml(name)}</span>
-          <span class="font-black text-sky-400">${liters.toFixed(1)} L</span>
+          <div>
+            <span class="font-bold text-slate-200 block">${escapeHtml(name)}</span>
+            <span class="text-[10px] text-slate-500">Tankowań: ${info.count} • ${info.cost.toFixed(2)} zł</span>
+          </div>
+          <span class="font-black text-sky-400 text-sm">${info.liters.toFixed(1)} L</span>
         </div>
       `).join('')
     : `<div class="text-xs text-slate-500">Brak danych o pojazdach.</div>`;
 }
 
 // ==========================================
-// USTAWIENIA
+// USTAWIENIA (PROFILE, POJAZDY, ZDJĘCIA)
 // ==========================================
 function openSettingsModal() {
   document.getElementById('setCapInput').value = state.capacity;
@@ -1195,6 +1472,7 @@ function openSettingsModal() {
   document.getElementById('setKioskInput').checked = !!state.kioskMode;
   document.getElementById('setFirebaseInput').value = state.firebaseUrl || '';
   renderSettingsUsersList();
+  renderSettingsVehiclesList();
   document.getElementById('settingsModal').classList.remove('hidden');
 }
 
@@ -1204,13 +1482,22 @@ function closeSettingsModal() {
 
 function renderSettingsUsersList() {
   const div = document.getElementById('settingsUsersList');
+  const pinned = localStorage.getItem(DEVICE_PROFILE_KEY) || '';
   div.innerHTML = state.users.map(u => `
-    <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+    <div class="flex items-center justify-between gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+      <button type="button" onclick="togglePinFromSettings('${escapeAttr(u)}')" title="Ustaw jako domyślny profil na tym telefonie" class="text-xs ${pinned === u ? 'opacity-100' : 'opacity-30 hover:opacity-80'}">📌</button>
       <span class="text-xs font-bold text-white truncate flex-1">${escapeHtml(u)}</span>
-      <input type="number" step="1" placeholder="limit L" data-set-limit-user="${escapeAttr(u)}" value="${state.userLimits?.[u] || ''}" class="settings-limit-input w-24 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs font-bold text-amber-400" />
-      <button type="button" onclick="removeUserInSettings('${escapeAttr(u)}')" class="text-rose-400 font-bold text-xs px-1.5">✕</button>
+      <input type="number" step="1" placeholder="limit L" data-set-limit-user="${escapeAttr(u)}" value="${state.userLimits?.[u] || ''}" class="settings-limit-input w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs font-bold text-amber-400" />
+      <button type="button" onclick="removeUserInSettings('${escapeAttr(u)}')" class="text-rose-400 hover:text-rose-300 font-bold text-xs px-1.5">✕</button>
     </div>
   `).join('');
+}
+
+function togglePinFromSettings(user) {
+  const pinned = localStorage.getItem(DEVICE_PROFILE_KEY);
+  if (pinned === user) localStorage.removeItem(DEVICE_PROFILE_KEY);
+  else localStorage.setItem(DEVICE_PROFILE_KEY, user);
+  renderSettingsUsersList();
 }
 
 function addUserInSettings() {
@@ -1226,7 +1513,82 @@ function removeUserInSettings(name) {
   state.users = state.users.filter(u => u !== name);
   delete state.userLimits[name];
   if (state.selectedUser === name) state.selectedUser = state.users[0] || '';
+  if (localStorage.getItem(DEVICE_PROFILE_KEY) === name) localStorage.removeItem(DEVICE_PROFILE_KEY);
   renderSettingsUsersList();
+}
+
+function renderSettingsVehiclesList() {
+  const div = document.getElementById('settingsVehiclesList');
+  div.innerHTML = state.vehicles.map((v, idx) => `
+    <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        ${v.photo
+          ? `<img src="${v.photo}" class="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-700" />`
+          : `<span class="w-8 h-8 rounded-lg bg-slate-950 flex items-center justify-center text-base shrink-0">${getVehicleBadgeIcon(v)}</span>`}
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-white truncate">${escapeHtml(v.name)}</div>
+          <div class="text-[10px] text-slate-500">${v.type}</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="triggerSettingsVehiclePhoto(${idx})" title="Dodaj/zmień zdjęcie" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-400">📷</button>
+        ${v.photo ? `<button type="button" onclick="clearSettingsVehiclePhoto(${idx})" title="Usuń zdjęcie" class="px-1.5 py-1 rounded-lg bg-slate-800 text-[10px] text-slate-400">🚫</button>` : ''}
+        <button type="button" onclick="removeVehicleInSettings(${idx})" class="text-rose-400 hover:text-rose-300 font-bold text-xs px-1.5">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function triggerSettingsVehiclePhoto(idx) {
+  pendingSettingsPhotoIndex = idx;
+  document.getElementById('settingsVehiclePhotoInput').click();
+}
+
+async function handleSettingsVehiclePhoto(e) {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file || pendingSettingsPhotoIndex < 0 || !state.vehicles[pendingSettingsPhotoIndex]) return;
+  try {
+    const dataUrl = await compressImageToDataUrl(file, 360, 0.78);
+    state.vehicles[pendingSettingsPhotoIndex].photo = dataUrl;
+    renderSettingsVehiclesList();
+    showToast('Zaktualizowano zdjęcie pojazdu!');
+  } catch (err) {
+    showToast('Błąd wczytywania zdjęcia.', true);
+  }
+}
+
+function clearSettingsVehiclePhoto(idx) {
+  if (!state.vehicles[idx]) return;
+  state.vehicles[idx].photo = '';
+  renderSettingsVehiclesList();
+}
+
+function addVehicleInSettings() {
+  const nameInp = document.getElementById('settingsNewVehicleName');
+  const typeSel = document.getElementById('settingsNewVehicleType');
+  const name = nameInp.value.trim();
+  if (!name) return;
+  if (!state.vehicles.some(v => v.name.toLowerCase() === name.toLowerCase())) {
+    state.vehicles.push({
+      name,
+      type: typeSel.value,
+      category: typeSel.value === 'MTH' ? 'tractor' : 'car',
+      photo: ''
+    });
+  }
+  nameInp.value = '';
+  renderSettingsVehiclesList();
+}
+
+function removeVehicleInSettings(idx) {
+  const removed = state.vehicles[idx];
+  state.vehicles.splice(idx, 1);
+  if (removed && state.selectedVehicle === removed.name) {
+    state.selectedVehicle = '';
+    document.getElementById('vehicleInput').value = '';
+  }
+  renderSettingsVehiclesList();
 }
 
 function saveSettings() {
@@ -1263,7 +1625,7 @@ function resetDemoData() {
   saveState();
   closeSettingsModal();
   renderAll();
-  showToast('Wyczyszczono historię testów!');
+  showToast('Wyczyszczono historię operacji!');
 }
 
 // ==========================================
@@ -1307,7 +1669,6 @@ function renderAll() {
   if (currentTab === 'stats') renderStats();
 }
 
-// Rejestracja Service Workera
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
