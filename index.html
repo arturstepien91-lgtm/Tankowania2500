@@ -299,6 +299,66 @@
     </div>
   </div>
 
+  <!-- MODAL: EDYCJA WPISU W HISTORII -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h2 id="editModalTitle" class="text-lg font-black text-white">✏️ Edytuj wpis</h2>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+      </div>
+
+      <div id="editUserGroup">
+        <label class="block text-xs font-bold text-slate-400 mb-1">Osoba</label>
+        <select id="editUserSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-amber-500"></select>
+      </div>
+
+      <div id="editLitersGroup">
+        <label class="block text-xs font-bold text-slate-400 mb-1">Ilość litrów (L)</label>
+        <input id="editLitersInput" type="number" inputmode="decimal" step="0.1" oninput="updateEditLiveCost()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-xl font-black text-white focus:outline-none focus:border-amber-500" />
+      </div>
+
+      <div id="editPriceGroup">
+        <label class="block text-xs font-bold text-slate-400 mb-1">Cena za 1 litr (zł/L)</label>
+        <input id="editPriceInput" type="number" inputmode="decimal" step="0.01" oninput="updateEditLiveCost()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-bold text-emerald-400 focus:outline-none focus:border-amber-500" />
+      </div>
+
+      <div id="editAmountGroup" class="hidden">
+        <label class="block text-xs font-bold text-slate-400 mb-1">Kwota wpłaty (zł)</label>
+        <input id="editAmountInput" type="number" inputmode="decimal" step="0.01" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-xl font-black text-emerald-400 focus:outline-none focus:border-amber-500" />
+      </div>
+
+      <div id="editVehicleGroup">
+        <label class="block text-xs font-bold text-slate-400 mb-1">Pojazd / Maszyna</label>
+        <div id="editVehicleChips" class="flex flex-wrap gap-1.5 mb-2"></div>
+        <input id="editVehicleInput" type="text" placeholder="Wpisz pojazd..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+      </div>
+
+      <div id="editNoteGroup">
+        <label class="block text-xs font-bold text-slate-400 mb-1">Notatka / Opis</label>
+        <input id="editNoteInput" type="text" placeholder="Opcjonalna notatka..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+      </div>
+
+      <div id="editDateGroup">
+        <label class="block text-xs font-bold text-slate-400 mb-1">Data i godzina wpisu</label>
+        <input id="editDateInput" type="datetime-local" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+      </div>
+
+      <div id="editSummaryRow" class="flex justify-between items-center bg-slate-950 border border-slate-800 rounded-xl p-3">
+        <span class="text-xs text-slate-400 font-semibold">Wartość po zmianie:</span>
+        <span id="editTotalPreview" class="text-lg font-black text-amber-400">0.00 zł</span>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="closeEditModal()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">
+          Anuluj
+        </button>
+        <button onclick="submitEditTx()" class="flex-[2] py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base">
+          Zapisz zmiany
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: USTAWIENIA, TRYB TERMINALA I BAZA -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -369,12 +429,23 @@
       measurementId: "G-BSDHTVEGM5"
     };
 
-    const STORAGE_KEY = 'zbiornik_on_2500_v4';
-    const PROFILE_KEY = 'zbiornik_on_profile_v4';
-    const KIOSK_KEY = 'zbiornik_on_kiosk_v4';
+    const STORAGE_KEY = 'zbiornik_on_2500_v6';
+    const PROFILE_KEY = 'zbiornik_on_profile_v6';
+    const KIOSK_KEY = 'zbiornik_on_kiosk_v6';
 
-    const DEFAULT_USERS = ['Artek', 'Tata', 'Siostra', 'Paulina'];
-    const DEFAULT_VEHICLES = ['Kia Sorento', 'Panda', 'Zetor', 'JCB Fastrac', 'Kanister'];
+    const DEFAULT_USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
+    const DEFAULT_VEHICLES = [
+      'JCB',
+      'Massey Ferguson',
+      'Zetor 7211',
+      'Bizon',
+      'C-330',
+      'Kia Sorento',
+      'BMW X3',
+      'Hyundai',
+      'BMW X1',
+      'Opel Corsa'
+    ];
 
     let state = {
       capacity: 2500,
@@ -387,6 +458,7 @@
     let selectedVehicle = '';
     let historyFilter = 'ALL';
     let paymentTargetUser = null;
+    let editingTxId = null;
     let wakeLock = null;
 
     let db = null;
@@ -475,7 +547,7 @@
         firebaseReady = true;
         updateConnectionBadge();
 
-        // Nasłuch ustawień głównych zbiornika (pojemność, cena, lista osób)
+        // Ustawienia główne zbiornika (pojemność, cena, lista osób)
         const metaRef = doc(db, 'zbiornik_2500', 'ustawienia');
         onSnapshot(metaRef, { includeMetadataChanges: true }, (snap) => {
           if (snap.exists()) {
@@ -541,7 +613,13 @@
     }
 
     async function saveTransactionToCloud(tx) {
-      state.transactions.unshift({ ...tx, _pending: firebaseReady });
+      const idx = state.transactions.findIndex(t => t.id === tx.id);
+      if (idx >= 0) {
+        state.transactions[idx] = { ...tx, _pending: firebaseReady };
+      } else {
+        state.transactions.unshift({ ...tx, _pending: firebaseReady });
+      }
+      state.transactions.sort((a, b) => b.timestamp - a.timestamp);
       saveLocalBackup();
       renderAll();
 
@@ -1062,7 +1140,7 @@
       }
     }
 
-    // --- HISTORIA ---
+    // --- HISTORIA I EDYCJA ---
     window.setHistoryFilter = function (f) {
       historyFilter = f;
       ['ALL', 'REFUEL', 'PAYMENT', 'DELIVERY'].forEach(key => {
@@ -1072,6 +1150,158 @@
           : 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold whitespace-nowrap';
       });
       renderHistory();
+    };
+
+    function formatDatetimeLocal(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    window.openEditModal = function (id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      editingTxId = id;
+
+      const userSel = document.getElementById('editUserSelect');
+      userSel.innerHTML = '';
+      const allUsers = [...new Set([...state.users, tx.user])];
+      allUsers.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u;
+        opt.textContent = u;
+        if (u === tx.user) opt.selected = true;
+        userSel.appendChild(opt);
+      });
+
+      const vehChips = document.getElementById('editVehicleChips');
+      vehChips.innerHTML = '';
+      DEFAULT_VEHICLES.forEach(v => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-sky-400 text-slate-300 text-[11px] font-semibold';
+        btn.textContent = v;
+        btn.onclick = () => {
+          document.getElementById('editVehicleInput').value = v;
+        };
+        vehChips.appendChild(btn);
+      });
+
+      document.getElementById('editDateInput').value = formatDatetimeLocal(tx.timestamp);
+
+      const userGroup = document.getElementById('editUserGroup');
+      const litersGroup = document.getElementById('editLitersGroup');
+      const priceGroup = document.getElementById('editPriceGroup');
+      const amountGroup = document.getElementById('editAmountGroup');
+      const vehicleGroup = document.getElementById('editVehicleGroup');
+      const noteGroup = document.getElementById('editNoteGroup');
+      const summaryRow = document.getElementById('editSummaryRow');
+
+      if (tx.type === 'REFUEL') {
+        document.getElementById('editModalTitle').textContent = '✏️ Edytuj tankowanie';
+        userGroup.classList.remove('hidden');
+        litersGroup.classList.remove('hidden');
+        priceGroup.classList.remove('hidden');
+        amountGroup.classList.add('hidden');
+        vehicleGroup.classList.remove('hidden');
+        noteGroup.classList.add('hidden');
+        summaryRow.classList.remove('hidden');
+
+        document.getElementById('editLitersInput').value = tx.liters;
+        document.getElementById('editPriceInput').value = tx.pricePerLiter || state.currentPrice;
+        document.getElementById('editVehicleInput').value = tx.vehicle || '';
+        window.updateEditLiveCost();
+      } else if (tx.type === 'PAYMENT') {
+        document.getElementById('editModalTitle').textContent = '✏️ Edytuj wpłatę';
+        userGroup.classList.remove('hidden');
+        litersGroup.classList.add('hidden');
+        priceGroup.classList.add('hidden');
+        amountGroup.classList.remove('hidden');
+        vehicleGroup.classList.add('hidden');
+        noteGroup.classList.remove('hidden');
+        summaryRow.classList.add('hidden');
+
+        document.getElementById('editAmountInput').value = tx.totalCost;
+        document.getElementById('editNoteInput').value = tx.note || '';
+      } else if (tx.type === 'DELIVERY') {
+        document.getElementById('editModalTitle').textContent = '✏️ Edytuj dostawę do zbiornika';
+        userGroup.classList.add('hidden');
+        litersGroup.classList.remove('hidden');
+        priceGroup.classList.remove('hidden');
+        amountGroup.classList.add('hidden');
+        vehicleGroup.classList.add('hidden');
+        noteGroup.classList.remove('hidden');
+        summaryRow.classList.remove('hidden');
+
+        document.getElementById('editLitersInput').value = tx.liters;
+        document.getElementById('editPriceInput').value = tx.pricePerLiter || state.currentPrice;
+        document.getElementById('editNoteInput').value = tx.note || '';
+        window.updateEditLiveCost();
+      }
+
+      document.getElementById('editModal').classList.remove('hidden');
+    };
+
+    window.closeEditModal = function () {
+      editingTxId = null;
+      document.getElementById('editModal').classList.add('hidden');
+    };
+
+    window.updateEditLiveCost = function () {
+      const l = parseFloat(document.getElementById('editLitersInput').value) || 0;
+      const p = parseFloat(document.getElementById('editPriceInput').value) || 0;
+      document.getElementById('editTotalPreview').textContent = `${(l * p).toFixed(2)} zł`;
+    };
+
+    window.submitEditTx = async function () {
+      const tx = state.transactions.find(t => t.id === editingTxId);
+      if (!tx) return;
+
+      const dateVal = document.getElementById('editDateInput').value;
+      const newTs = dateVal ? new Date(dateVal).getTime() : tx.timestamp;
+
+      let updated = {
+        ...tx,
+        timestamp: isNaN(newTs) ? tx.timestamp : newTs
+      };
+
+      if (tx.type === 'REFUEL') {
+        const liters = parseFloat(document.getElementById('editLitersInput').value);
+        const price = parseFloat(document.getElementById('editPriceInput').value);
+        if (!liters || liters <= 0 || !price || price <= 0) {
+          showToast('Podaj poprawną ilość litrów i cenę!', true);
+          return;
+        }
+        updated.user = document.getElementById('editUserSelect').value;
+        updated.liters = +liters.toFixed(2);
+        updated.pricePerLiter = +price.toFixed(2);
+        updated.totalCost = +(liters * price).toFixed(2);
+        updated.vehicle = document.getElementById('editVehicleInput').value.trim();
+      } else if (tx.type === 'PAYMENT') {
+        const amount = parseFloat(document.getElementById('editAmountInput').value);
+        if (!amount || amount <= 0) {
+          showToast('Podaj poprawną kwotę wpłaty!', true);
+          return;
+        }
+        updated.user = document.getElementById('editUserSelect').value;
+        updated.totalCost = +amount.toFixed(2);
+        updated.note = document.getElementById('editNoteInput').value.trim() || 'Wpłata do puli';
+      } else if (tx.type === 'DELIVERY') {
+        const liters = parseFloat(document.getElementById('editLitersInput').value);
+        const price = parseFloat(document.getElementById('editPriceInput').value);
+        if (!liters || liters <= 0 || !price || price <= 0) {
+          showToast('Podaj poprawną ilość litrów i cenę!', true);
+          return;
+        }
+        updated.liters = +liters.toFixed(1);
+        updated.pricePerLiter = +price.toFixed(2);
+        updated.totalCost = +(liters * price).toFixed(2);
+        updated.note = document.getElementById('editNoteInput').value.trim() || 'Dostawa paliwa ON';
+      }
+
+      window.closeEditModal();
+      await saveTransactionToCloud(updated);
+      showToast('✅ Zapisano poprawki wpisu');
     };
 
     function renderHistory() {
@@ -1122,9 +1352,10 @@
             </div>
             <div class="text-[11px] text-slate-400 truncate">${subText}</div>
           </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <div class="text-right">${amountHtml}</div>
-            <button onclick="deleteTx('${tx.id}')" title="Usuń wpis" class="p-1.5 text-slate-500 hover:text-rose-400 text-xs">🗑️</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="text-right mr-1">${amountHtml}</div>
+            <button onclick="openEditModal('${tx.id}')" title="Edytuj wpis" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs">✏️</button>
+            <button onclick="deleteTx('${tx.id}')" title="Usuń wpis" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-rose-400 text-xs">🗑️</button>
           </div>
         `;
         container.appendChild(item);
