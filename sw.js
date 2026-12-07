@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v24-red-limit-glow';
+const CACHE_NAME = 'tankowania2500-v25-big-tiles-stats';
 const CORE_ASSETS = [
   './',
   './index.html'
