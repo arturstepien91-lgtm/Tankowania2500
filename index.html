@@ -151,7 +151,13 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
         <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">3. Pojazd / Maszyna (opcjonalnie)</label>
         <div id="vehicleButtons" class="flex flex-wrap gap-1.5 mb-2"></div>
-        <input id="vehicleInput" type="text" placeholder="Lub wpisz inny pojazd / notatkę..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+        <div class="flex gap-2 items-center">
+          <input id="vehicleInput" type="text" oninput="syncMeterFieldVisibility()" placeholder="Lub wpisz inny pojazd / notatkę..." class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <div id="meterMiniBox" class="hidden flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
+            <span id="meterMiniLabel" class="text-[11px] font-extrabold text-sky-400">km</span>
+            <input id="meterInput" type="number" inputmode="decimal" step="0.1" placeholder="licznik" class="w-24 bg-transparent text-sm font-bold text-white placeholder-slate-500 focus:outline-none text-right" />
+          </div>
+        </div>
       </div>
 
       <!-- PODSUMOWANIE I PRZYCISK ZATANKUJ -->
@@ -330,7 +336,13 @@
       <div id="editVehicleGroup">
         <label class="block text-xs font-bold text-slate-400 mb-1">Pojazd / Maszyna</label>
         <div id="editVehicleChips" class="flex flex-wrap gap-1.5 mb-2"></div>
-        <input id="editVehicleInput" type="text" placeholder="Wpisz pojazd..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+        <div class="flex gap-2 items-center">
+          <input id="editVehicleInput" type="text" oninput="syncEditMeterLabel()" placeholder="Wpisz pojazd..." class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+          <div id="editMeterMiniBox" class="hidden flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
+            <span id="editMeterMiniLabel" class="text-[11px] font-extrabold text-sky-400">km</span>
+            <input id="editMeterInput" type="number" inputmode="decimal" step="0.1" placeholder="licznik" class="w-24 bg-transparent text-sm font-bold text-white placeholder-slate-500 focus:outline-none text-right" />
+          </div>
+        </div>
       </div>
 
       <div id="editNoteGroup">
@@ -451,18 +463,21 @@
     const KIOSK_KEY = 'zbiornik_on_kiosk_v6';
 
     const DEFAULT_USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
-    const DEFAULT_VEHICLES = [
-      'JCB',
-      'Massey Ferguson',
-      'Zetor 7211',
-      'Bizon',
-      'C-330',
-      'Kia Sorento',
-      'BMW X3',
-      'Hyundai',
-      'BMW X1',
-      'Opel Corsa'
-    ];
+    const CAR_VEHICLES = ['Kia Sorento', 'BMW X3', 'Hyundai', 'BMW X1', 'Opel Corsa'];
+    const MACHINE_VEHICLES = ['JCB', 'Massey Ferguson', 'Zetor 7211', 'Bizon', 'C-330'];
+    const DEFAULT_VEHICLES = [...MACHINE_VEHICLES, ...CAR_VEHICLES];
+
+    function getMeterMode(vehicleName) {
+      const v = (vehicleName || '').trim().toLowerCase();
+      if (!v) return null;
+      if (CAR_VEHICLES.some(c => c.toLowerCase() === v) || v.includes('bmw') || v.includes('kia') || v.includes('sorento') || v.includes('hyundai') || v.includes('corsa') || v.includes('opel') || v.includes('auto') || v.includes('samoch')) {
+        return 'KM';
+      }
+      if (MACHINE_VEHICLES.some(m => m.toLowerCase() === v) || v.includes('jcb') || v.includes('massey') || v.includes('zetor') || v.includes('bizon') || v.includes('c-330') || v.includes('ciągnik') || v.includes('traktor') || v.includes('kombajn')) {
+        return 'MTH';
+      }
+      return 'BOTH';
+    }
 
     let state = {
       capacity: 2500,
@@ -811,6 +826,29 @@
       selectUser(val);
     };
 
+    window.syncMeterFieldVisibility = function () {
+      const vehVal = document.getElementById('vehicleInput').value.trim();
+      const mode = getMeterMode(vehVal);
+      const box = document.getElementById('meterMiniBox');
+      const lbl = document.getElementById('meterMiniLabel');
+      const inp = document.getElementById('meterInput');
+      if (!mode) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      if (mode === 'KM') {
+        lbl.textContent = 'km';
+        inp.placeholder = 'stan km';
+      } else if (mode === 'MTH') {
+        lbl.textContent = 'mth';
+        inp.placeholder = 'mth';
+      } else {
+        lbl.textContent = 'km/mth';
+        inp.placeholder = 'licznik';
+      }
+    };
+
     function renderVehicles() {
       const container = document.getElementById('vehicleButtons');
       container.innerHTML = '';
@@ -821,6 +859,7 @@
         btn.onclick = () => {
           selectedVehicle = active ? '' : v;
           document.getElementById('vehicleInput').value = selectedVehicle;
+          window.syncMeterFieldVisibility();
           renderVehicles();
         };
         btn.className = active
@@ -855,6 +894,10 @@
         return;
       }
       const vehicle = document.getElementById('vehicleInput').value.trim();
+      const rawMeter = document.getElementById('meterInput').value.trim();
+      const meterVal = rawMeter !== '' ? parseFloat(rawMeter) : null;
+      const mode = getMeterMode(vehicle);
+      const meterUnit = mode === 'MTH' ? 'mth' : 'km';
       const totalCost = +(liters * state.currentPrice).toFixed(2);
       const who = selectedUser;
 
@@ -866,12 +909,16 @@
         pricePerLiter: state.currentPrice,
         totalCost,
         vehicle,
+        meterValue: meterVal && !isNaN(meterVal) ? meterVal : null,
+        meterUnit: meterVal && !isNaN(meterVal) ? meterUnit : null,
         note: '',
         timestamp: Date.now()
       };
 
       document.getElementById('litersInput').value = '';
       document.getElementById('vehicleInput').value = '';
+      document.getElementById('meterInput').value = '';
+      document.getElementById('meterMiniBox').classList.add('hidden');
       selectedVehicle = '';
       window.closeOCRBox();
 
@@ -1182,6 +1229,29 @@
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    window.syncEditMeterLabel = function () {
+      const vehVal = document.getElementById('editVehicleInput').value.trim();
+      const mode = getMeterMode(vehVal);
+      const box = document.getElementById('editMeterMiniBox');
+      const lbl = document.getElementById('editMeterMiniLabel');
+      const inp = document.getElementById('editMeterInput');
+      if (!mode) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      if (mode === 'KM') {
+        lbl.textContent = 'km';
+        inp.placeholder = 'stan km';
+      } else if (mode === 'MTH') {
+        lbl.textContent = 'mth';
+        inp.placeholder = 'mth';
+      } else {
+        lbl.textContent = 'km/mth';
+        inp.placeholder = 'licznik';
+      }
+    };
+
     window.openEditModal = function (id) {
       const tx = state.transactions.find(t => t.id === id);
       if (!tx) return;
@@ -1207,6 +1277,7 @@
         btn.textContent = v;
         btn.onclick = () => {
           document.getElementById('editVehicleInput').value = v;
+          window.syncEditMeterLabel();
         };
         vehChips.appendChild(btn);
       });
@@ -1234,6 +1305,8 @@
         document.getElementById('editLitersInput').value = tx.liters;
         document.getElementById('editPriceInput').value = tx.pricePerLiter || state.currentPrice;
         document.getElementById('editVehicleInput').value = tx.vehicle || '';
+        document.getElementById('editMeterInput').value = tx.meterValue != null ? tx.meterValue : '';
+        window.syncEditMeterLabel();
         window.updateEditLiveCost();
       } else if (tx.type === 'PAYMENT') {
         document.getElementById('editModalTitle').textContent = '✏️ Edytuj wpłatę';
@@ -1296,11 +1369,22 @@
           showToast('Podaj poprawną ilość litrów i cenę!', true);
           return;
         }
+        const eVeh = document.getElementById('editVehicleInput').value.trim();
+        const eRawMeter = document.getElementById('editMeterInput').value.trim();
+        const eMeter = eRawMeter !== '' ? parseFloat(eRawMeter) : null;
+        const eMode = getMeterMode(eVeh);
         updated.user = document.getElementById('editUserSelect').value;
         updated.liters = +liters.toFixed(2);
         updated.pricePerLiter = +price.toFixed(2);
         updated.totalCost = +(liters * price).toFixed(2);
-        updated.vehicle = document.getElementById('editVehicleInput').value.trim();
+        updated.vehicle = eVeh;
+        if (eMeter && !isNaN(eMeter)) {
+          updated.meterValue = eMeter;
+          updated.meterUnit = eMode === 'MTH' ? 'mth' : 'km';
+        } else {
+          updated.meterValue = null;
+          updated.meterUnit = null;
+        }
       } else if (tx.type === 'PAYMENT') {
         const amount = parseFloat(document.getElementById('editAmountInput').value);
         if (!amount || amount <= 0) {
@@ -1351,6 +1435,7 @@
           badge = `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 text-[10px] font-bold">TANKOWANIE</span>`;
           amountHtml = `<div class="text-sm font-black text-white">-${tx.liters.toFixed(1)} L</div><div class="text-xs font-bold text-amber-400">${tx.totalCost.toFixed(2)} zł</div>`;
           if (tx.vehicle) subText += ` • ${tx.vehicle}`;
+          if (tx.meterValue != null) subText += ` (${tx.meterValue} ${tx.meterUnit || (getMeterMode(tx.vehicle) === 'MTH' ? 'mth' : 'km')})`;
         } else if (tx.type === 'PAYMENT') {
           badge = `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">WPŁATA</span>`;
           amountHtml = `<div class="text-sm font-black text-emerald-400">+${tx.totalCost.toFixed(2)} zł</div>`;
