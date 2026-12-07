@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v30 — Synchronizacja Live</title>
+  <title>Tankowania2500 v31 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -1089,7 +1089,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v30</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v31</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1106,12 +1106,12 @@
   <div id="toast" class="toast"></div>
 
   <!-- Big Green Confirmation Overlay -->
-  <div id="refuelSuccessOverlay" class="refuel-success-overlay" onclick="hideRefuelSuccessBanner()">
-    <div class="refuel-success-box" onclick="event.stopPropagation()">
+  <div id="refuelSuccessOverlay" class="refuel-success-overlay">
+    <div class="refuel-success-box">
       <div class="refuel-success-check">✓</div>
       <div class="refuel-success-title" id="refuelSuccessTitle">TANKOWANIE ZAPISANE!</div>
       <div class="refuel-success-details" id="refuelSuccessDetails"></div>
-      <button type="button" class="refuel-success-dismiss" onclick="hideRefuelSuccessBanner()">OK, GOTOWE</button>
+      <button type="button" class="refuel-success-dismiss" onclick="hideRefuelSuccessBanner()">GOTOWE</button>
     </div>
   </div>
 
@@ -1553,7 +1553,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v30 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v31 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1565,7 +1565,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v30",
+        name: "Tankowania2500 v31",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -1595,7 +1595,7 @@
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v30';
+    const STORAGE_KEY = 'zbiornik_on_2500_v31';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -3172,30 +3172,16 @@
       const panel = document.getElementById('panel-refuel');
       const tankCard = document.getElementById('tankOverviewCard');
 
-      const balances = calculateUserBalances();
-      const rowsHtml = USERS.map(u => {
-        const used = Number(balances[u]?.usedLiters || 0);
-        const rem = Number(balances[u]?.remainingLiters || 0);
-        const isCurrent = u === user;
-        return `
-          <div class="refuel-summary-row ${isCurrent ? 'highlight' : ''}">
-            <span>${isCurrent ? '➤ ' : ''}${escapeHtml(u)}</span>
-            <span><strong>${used.toFixed(1)} L</strong> <span style="font-size:11px; color:${rem < -0.05 ? '#fca5a5' : '#a7f3d0'};">(limit: ${rem >= 0 ? '+' : ''}${rem.toFixed(1)} L)</span></span>
-          </div>
-        `;
-      }).join('');
+      const isFemale = String(user).trim().toLowerCase().endsWith('a');
+      const verb = isFemale ? 'zatankowała' : 'zatankował';
+      const litersNum = Number(liters);
+      const litersStr = Number.isInteger(litersNum) ? String(litersNum) : litersNum.toFixed(1).replace(/\.0$/, '');
 
       if (titleEl) titleEl.textContent = 'TANKOWANIE ZAPISANE!';
       if (detailsEl) {
-        const counterTxt = counter ? `<br>Licznik: <strong>${counter}</strong>` : '';
         detailsEl.innerHTML = `
-          <div style="margin-bottom:12px;">
-            <strong>${escapeHtml(user)}</strong> • ${escapeHtml(vehicleName)}<br>
-            <span style="font-size:24px; color:#ffffff; font-weight:900;">-${Number(liters).toFixed(1)} L</span>${counterTxt}
-          </div>
-          <div class="refuel-summary-box">
-            <div class="refuel-summary-heading">Podsumowanie — kto ile zatankował łącznie:</div>
-            ${rowsHtml}
+          <div style="font-size:20px; line-height:1.45; color:#ffffff; font-weight:800; padding:6px 4px 10px 4px;">
+            ${escapeHtml(user)} ${verb} <span style="font-size:25px; font-weight:900; color:#6ee7b7;">${litersStr} L</span> do ${escapeHtml(vehicleName)}
           </div>
         `;
       }
@@ -3266,7 +3252,7 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v30',
+        version: 'v31',
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
@@ -3532,7 +3518,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v30</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v30</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v31</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v31</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
