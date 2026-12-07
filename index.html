@@ -43,7 +43,7 @@
             ON
           </div>
           <div>
-            <div class="flex items-center gap-1.5"><h1 class="text-base font-extrabold tracking-tight leading-none text-white">Zbiornik ON 2500L</h1><button type="button" onclick="triggerSnupeuszEasterEgg()" title="v13" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 cursor-pointer">v13</button><span class="text-[9px] font-semibold text-slate-500 tracking-tight hidden sm:inline">• Snupeusz Studio Java</span></div>
+            <div class="flex items-center gap-1.5"><h1 class="text-base font-extrabold tracking-tight leading-none text-white">Zbiornik ON 2500L</h1><button type="button" onclick="triggerSnupeuszEasterEgg()" title="v17" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 cursor-pointer">v17</button><span class="text-[9px] font-semibold text-slate-500 tracking-tight hidden sm:inline">• Snupeusz Studio Java</span></div>
             <div class="flex items-center gap-2 mt-1 flex-wrap">
               <span id="cloudBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Łączenie z bazą...
@@ -139,11 +139,13 @@
           <span class="absolute right-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-slate-500">L</span>
         </div>
 
-        <div class="grid grid-cols-4 gap-2">
-          <button onclick="addLiters(10)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+10 L</button>
-          <button onclick="addLiters(20)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+20 L</button>
-          <button onclick="addLiters(50)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+50 L</button>
-          <button onclick="addLiters(100)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+100 L</button>
+        <div class="grid grid-cols-6 gap-1.5">
+          <button onclick="addLiters(10)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+10</button>
+          <button onclick="addLiters(20)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+20</button>
+          <button onclick="addLiters(50)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+50</button>
+          <button onclick="addLiters(100)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+100</button>
+          <button onclick="addLiters(200)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+200</button>
+          <button onclick="clearLiters()" title="Wyczyść" class="py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800/60 active:scale-95 text-xs font-extrabold text-rose-300">Wyczyść</button>
         </div>
       </div>
 
@@ -245,6 +247,27 @@
         <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">Szacowane spalanie (L/100km lub L/mth)</h3>
         <div id="statsConsumptionByVehicle" class="space-y-2.5"></div>
       </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">Auta (km) vs Maszyny (mth)</h3>
+        <div id="statsCarsVsMachines" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Rozliczenie miesięczne</h3>
+          <select id="statsMonthSelect" onchange="renderMonthlyUserBreakdown()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-400 focus:outline-none"></select>
+        </div>
+        <div id="statsMonthlyUsers" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Historia cen dostaw</h3>
+          <span id="statsDeliveryPriceRange" class="text-[11px] font-bold text-emerald-400"></span>
+        </div>
+        <div id="statsDeliveriesList" class="space-y-2"></div>
+      </div>
     </section>
 
     <!-- ZAKŁADKA 4: HISTORIA -->
@@ -267,8 +290,8 @@
     </section>
 
     <div class="mt-6 mb-2 text-center">
-      <button type="button" onclick="triggerSnupeuszEasterEgg()" class="text-[10px] text-slate-600 hover:text-amber-400/80 transition tracking-wide">
-        🐾 Snupeusz Studio • Java Developer Edition
+      <button type="button" id="snupeuszStudioFooterBtn" onclick="window.triggerSnupeuszEasterEgg && window.triggerSnupeuszEasterEgg()" class="inline-block px-2 py-1 text-[11px] font-medium text-slate-400 hover:text-amber-400 transition tracking-wide">
+        🐾 Snupeusz Studio • Java Developer
       </button>
     </div>
   </main>
@@ -523,14 +546,18 @@
       <!-- KOPIA ZAPASOWA I EKSPORT CSV -->
       <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
         <div class="text-sm font-bold text-white">Eksport danych i kopia zapasowa</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportCSV()" class="py-2.5 px-3 rounded-xl bg-emerald-700/80 hover:bg-emerald-600 text-white text-xs font-bold">
-            📊 Eksport CSV (Excel)
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="exportCSV()" class="py-2.5 px-2 rounded-xl bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold">
+            📊 CSV
           </button>
-          <button onclick="exportJSON()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
-            💾 Kopia JSON
+          <button onclick="exportJSON()" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">
+            💾 Pobierz JSON
+          </button>
+          <button type="button" onclick="triggerImportJSON()" class="py-2.5 px-2 rounded-xl bg-sky-800/80 hover:bg-sky-700 text-sky-100 text-[11px] font-bold">
+            📥 Wczytaj JSON
           </button>
         </div>
+        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
       </div>
     </div>
   </div>
@@ -1176,6 +1203,11 @@
       window.updateLiveCost();
     };
 
+    window.clearLiters = function () {
+      document.getElementById('litersInput').value = '';
+      window.updateLiveCost();
+    };
+
     window.updateLiveCost = function () {
       const liters = parseFloat(document.getElementById('litersInput').value) || 0;
       const unitPrice = getActiveUnitPrice();
@@ -1194,6 +1226,11 @@
       if (!liters || liters <= 0) {
         showToast('Wpisz lub zeskanuj ilość litrów!', true);
         return;
+      }
+      const { tankLiters: currentTankLiters } = computeMetrics();
+      if (liters > currentTankLiters + 0.01) {
+        const okOver = confirm(`Uwaga: wpisano ${liters.toFixed(1)} L, a w zbiorniku jest zapisane tylko ${currentTankLiters.toFixed(1)} L (być może brakuje wpisu nowej dostawy). Zapisać mimo to?`);
+        if (!okOver) return;
       }
       const vehicle = document.getElementById('vehicleInput').value.trim();
       const rawMeter = document.getElementById('meterInput').value.trim();
@@ -1624,7 +1661,140 @@
           });
         }
       }
+    
+      const cvmBox = document.getElementById('statsCarsVsMachines');
+      if (cvmBox) {
+        let carL = 0, carC = 0, machL = 0, machC = 0;
+        refuels.forEach(r => {
+          const mode = getMeterMode(r.vehicle || '');
+          const lit = Number(r.liters) || 0;
+          const cost = Number(r.totalCost) || 0;
+          if (mode === 'MTH') {
+            machL += lit;
+            machC += cost;
+          } else {
+            carL += lit;
+            carC += cost;
+          }
+        });
+        cvmBox.innerHTML = `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] uppercase font-bold text-slate-400">🚗 Pojazdy</div>
+            <div class="text-base font-black text-sky-400 mt-0.5">${carL.toFixed(1)} L</div>
+            <div class="text-[11px] text-slate-400">${carC.toFixed(2)} zł</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] uppercase font-bold text-slate-400">🚜 Maszyny</div>
+            <div class="text-base font-black text-amber-400 mt-0.5">${machL.toFixed(1)} L</div>
+            <div class="text-[11px] text-slate-400">${machC.toFixed(2)} zł</div>
+          </div>
+        `;
+      }
+
+      // Wypełnienie selektora miesięcy
+      const monthSel = document.getElementById('statsMonthSelect');
+      if (monthSel) {
+        const prevChoice = monthSel.value;
+        const monthKeys = new Set();
+        const nowKey = `${currYear}-${String(currMonth + 1).padStart(2, '0')}`;
+        monthKeys.add(nowKey);
+        state.transactions.forEach(t => {
+          const d = new Date(t.timestamp);
+          if (!isNaN(d.getTime())) {
+            monthKeys.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+          }
+        });
+        const sortedKeys = [...monthKeys].sort((a, b) => b.localeCompare(a));
+        const monthNames = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'];
+        monthSel.innerHTML = sortedKeys.map(k => {
+          const [y, m] = k.split('-');
+          const label = `${monthNames[Number(m) - 1]} ${y}`;
+          return `<option value="${k}">${label}</option>`;
+        }).join('');
+        monthSel.value = sortedKeys.includes(prevChoice) ? prevChoice : sortedKeys[0];
+        window.renderMonthlyUserBreakdown();
+      }
+
+      // Historia cen dostaw
+      const delListBox = document.getElementById('statsDeliveriesList');
+      const delRangeEl = document.getElementById('statsDeliveryPriceRange');
+      if (delListBox) {
+        const sortedDel = [...deliveries].sort((a, b) => b.timestamp - a.timestamp);
+        if (sortedDel.length === 0) {
+          if (delRangeEl) delRangeEl.textContent = '';
+          delListBox.innerHTML = '<div class="text-xs text-slate-500">Brak zapisanych dostaw do zbiornika.</div>';
+        } else {
+          const prices = sortedDel.map(d => Number(d.pricePerLiter) || 0).filter(p => p > 0);
+          if (delRangeEl && prices.length > 0) {
+            const minP = Math.min(...prices).toFixed(2);
+            const maxP = Math.max(...prices).toFixed(2);
+            delRangeEl.textContent = minP === maxP ? `${minP} zł/L` : `${minP} – ${maxP} zł/L`;
+          }
+          delListBox.innerHTML = sortedDel.slice(0, 10).map((d, idx) => {
+            const dt = new Date(d.timestamp).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const prevDel = sortedDel[idx + 1];
+            let diffBadge = '';
+            if (prevDel && prevDel.pricePerLiter) {
+              const diff = (Number(d.pricePerLiter) || 0) - (Number(prevDel.pricePerLiter) || 0);
+              if (Math.abs(diff) >= 0.01) {
+                const sign = diff > 0 ? '+' : '';
+                const cls = diff > 0 ? 'text-rose-400' : 'text-emerald-400';
+                diffBadge = `<span class="text-[10px] font-bold ${cls} ml-1">(${sign}${diff.toFixed(2)})</span>`;
+              }
+            }
+            return `
+              <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-white">${dt} • <span class="text-sky-400">+${Number(d.liters).toFixed(0)} L</span></div>
+                  <div class="text-[10px] text-slate-400 truncate">${d.note || 'Dostawa ON'} • ${Number(d.totalCost).toFixed(2)} zł</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-xs font-black text-emerald-400">${Number(d.pricePerLiter).toFixed(2)} zł/L</span>${diffBadge}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
     }
+
+    window.renderMonthlyUserBreakdown = function () {
+      const monthSel = document.getElementById('statsMonthSelect');
+      const box = document.getElementById('statsMonthlyUsers');
+      if (!monthSel || !box) return;
+      const targetKey = monthSel.value;
+      const map = {};
+      state.transactions.forEach(t => {
+        const d = new Date(t.timestamp);
+        if (isNaN(d.getTime())) return;
+        const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        if (k !== targetKey) return;
+        const u = t.user || 'Nieznany';
+        if (t.type === 'REFUEL') {
+          if (!map[u]) map[u] = { liters: 0, cost: 0, paid: 0 };
+          map[u].liters += Number(t.liters) || 0;
+          map[u].cost += Number(t.totalCost) || 0;
+        } else if (t.type === 'PAYMENT') {
+          if (!map[u]) map[u] = { liters: 0, cost: 0, paid: 0 };
+          map[u].paid += Number(t.totalCost) || 0;
+        }
+      });
+
+      const entries = Object.entries(map).sort((a, b) => b[1].cost - a[1].cost);
+      if (entries.length === 0) {
+        box.innerHTML = '<div class="text-xs text-slate-500">Brak operacji w wybranym miesiącu.</div>';
+        return;
+      }
+      box.innerHTML = entries.map(([u, st]) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white truncate">${u}</div>
+            <div class="text-[10px] text-slate-400">Wypalone: ${st.liters.toFixed(1)} L • Wpłaty: <span class="text-emerald-400">${st.paid.toFixed(2)} zł</span></div>
+          </div>
+          <div class="text-right shrink-0 text-xs font-black text-amber-400">${st.cost.toFixed(2)} zł</div>
+        </div>
+      `).join('');
+    };
 
     window.exportCSV = function () {
       const headers = ['Data i godzina', 'Typ', 'Osoba', 'Pojazd/Maszyna', 'Licznik', 'Jednostka', 'Litry', 'Cena/L', 'Kwota (zl)', 'Notatka'];
@@ -2039,6 +2209,8 @@
         .sort((a, b) => a.meter - b.meter || a.ts - b.ts);
 
       let consText = 'Brak liczników';
+      let estFromTankText = '';
+      const { tankLiters: currentAvailableTank } = computeMetrics();
       if (metered.length >= 2) {
         const first = metered[0];
         const last = metered[metered.length - 1];
@@ -2046,9 +2218,18 @@
         const fuelBetween = metered.slice(1).reduce((s, x) => s + x.liters, 0);
         if (delta > 0 && fuelBetween > 0) {
           if (last.unit === 'mth') {
-            consText = `${(fuelBetween / delta).toFixed(2)} L/mth (${last.meter} mth)`;
+            const rate = fuelBetween / delta;
+            consText = `${rate.toFixed(2)} L/mth`;
+            if (rate > 0 && currentAvailableTank > 0) {
+              estFromTankText = `Zapas w zbiorniku starczy na ~${Math.floor(currentAvailableTank / rate)} mth (ostatni licznik: ${last.meter} mth)`;
+            }
           } else {
-            consText = `${((fuelBetween / delta) * 100).toFixed(2)} L/100km (${last.meter} km)`;
+            const ratePer100 = (fuelBetween / delta) * 100;
+            consText = `${ratePer100.toFixed(2)} L/100km`;
+            if (ratePer100 > 0 && currentAvailableTank > 0) {
+              const estKm = Math.round((currentAvailableTank / ratePer100) * 100);
+              estFromTankText = `Zapas w zbiorniku odpowiada ~${estKm} km (ostatni licznik: ${last.meter} km)`;
+            }
           }
         } else {
           consText = `Ostatni: ${last.meter} ${last.unit}`;
@@ -2057,6 +2238,11 @@
         consText = `Ostatni: ${metered[0].meter} ${metered[0].unit}`;
       }
       document.getElementById('vehDetailCons').textContent = consText;
+      const subEl = document.getElementById('vehDetailSubtitle');
+      if (estFromTankText && subEl) {
+        const baseMode = mode === 'MTH' ? 'Maszyna (mth)' : (mode === 'KM' ? 'Pojazd (km)' : 'Pojazd / maszyna');
+        subEl.textContent = `${baseMode} • ${estFromTankText}`;
+      }
 
       const byUser = {};
       vehRefuels.forEach(r => {
@@ -2200,6 +2386,57 @@
       a.href = URL.createObjectURL(blob);
       a.download = `zbiornik-on-kopia-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
+    };
+
+    window.triggerImportJSON = function () {
+      document.getElementById('importJsonInput').click();
+    };
+
+    window.handleImportJSON = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.transactions)) {
+            showToast('Nieprawidłowy plik kopii JSON!', true);
+            return;
+          }
+          const ok = confirm(`Wczytać kopię zapasową (${parsed.transactions.length} wpisów)? Aktualne dane zostaną zastąpione.`);
+          if (!ok) return;
+
+          state.capacity = Number(parsed.capacity) || state.capacity;
+          state.currentPrice = Number(parsed.currentPrice) || state.currentPrice;
+          if (parsed.pricingMode === 'WEIGHTED' || parsed.pricingMode === 'LAST') {
+            state.pricingMode = parsed.pricingMode;
+          }
+          if (Array.isArray(parsed.users) && parsed.users.length > 0) state.users = parsed.users;
+          if (Array.isArray(parsed.vehicles) && parsed.vehicles.length > 0) state.vehicles = parsed.vehicles;
+          if (parsed.vehicleModes && typeof parsed.vehicleModes === 'object') state.vehicleModes = parsed.vehicleModes;
+          if (parsed.vehiclePhotos && typeof parsed.vehiclePhotos === 'object') state.vehiclePhotos = parsed.vehiclePhotos;
+          state.transactions = parsed.transactions;
+
+          await syncMetaToCloud();
+          if (firebaseReady && db) {
+            for (const tx of state.transactions) {
+              if (tx && tx.id) {
+                const cleanTx = { ...tx };
+                delete cleanTx._pending;
+                await setDoc(doc(db, 'zbiornik_2500_operacje', tx.id), cleanTx);
+              }
+            }
+          }
+          saveLocalBackup();
+          renderAll();
+          renderSettingsUsers();
+          showToast('✅ Przywrócono kopię zapasową JSON');
+        } catch (err) {
+          showToast('Błąd odczytu pliku JSON!', true);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     };
 
     function showToast(msg, isError = false) {
