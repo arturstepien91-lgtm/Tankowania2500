@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v21';
+const CACHE_NAME = 'tankowania2500-v21-live-fix';
 const CORE_ASSETS = [
   './',
   './index.html'
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Nie przechwytuj zapytań do Firebase / Google APIs (Firestore ma własny cache)
+  // Nie przechwytuj zapytań do Firebase / Google APIs
   if (
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('firebaseio.com') ||
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Strategia Network-First dla HTML, z bezpiecznym fallbackiem do cache offline
+  // Network-First dla HTML, żeby telefony od razu pobierały nową wersję
   if (req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname === '/') {
     event.respondWith(
       fetch(req)
@@ -53,7 +53,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First dla pozostałych zasobów
   event.respondWith(
     caches.match(req).then((cached) => {
       return (

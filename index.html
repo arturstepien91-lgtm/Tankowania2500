@@ -112,7 +112,7 @@
 
     .sync-pill {
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       padding: 5px 10px;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -121,7 +121,7 @@
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
 
     .sync-dot {
@@ -132,6 +132,8 @@
     }
     .sync-pill.online .sync-dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
     .sync-pill.online { color: var(--green); border-color: rgba(16, 185, 129, 0.4); }
+    .sync-pill.error .sync-dot { background: var(--red); box-shadow: 0 0 6px var(--red); }
+    .sync-pill.error { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
 
     /* Container */
     .container {
@@ -387,12 +389,6 @@
       background: var(--blue-soft);
       border: 1px solid rgba(59, 130, 246, 0.4);
       color: #bfdbfe;
-    }
-
-    .alert-success {
-      background: var(--green-soft);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      color: #a7f3d0;
     }
 
     /* Vehicle selector preview */
@@ -722,13 +718,13 @@
           Tankowania2500
           <span class="version-badge" id="versionBadge" title="Kliknij 3x...">v21</span>
         </div>
-        <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Offline PWA</div>
+        <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
     </div>
     <div class="header-actions">
       <button class="sync-pill" id="syncStatusBtn" onclick="openFirebaseModal()">
         <span class="sync-dot"></span>
-        <span id="syncStatusText">Lokalnie</span>
+        <span id="syncStatusText">Łączenie...</span>
       </button>
     </div>
   </header>
@@ -1073,25 +1069,22 @@
     </div>
   </div>
 
-  <!-- Modal: Firebase Sync Configuration -->
+  <!-- Modal: Firebase Sync Status & Diagnostics -->
   <div class="modal-backdrop" id="firebaseModal">
     <div class="modal-box">
-      <h3 class="card-title">☁️ Synchronizacja Firebase Firestore</h3>
+      <h3 class="card-title">☁️ Synchronizacja na żywo (Firestore)</h3>
+      <div id="firebaseDiagBox" class="alert alert-info" style="font-size:12px;">
+        Projekt: <strong>tankowanie2500</strong><br>
+        Kolekcje: <code>zbiornik_2500_operacje</code> oraz <code>zbiornik_2500/ustawienia</code>
+      </div>
       <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
-        Aplikacja działa w pełni offline w pamięci telefonu (<code>zbiornik_on_2500_v21</code>). Jeśli chcesz synchronizować dane między kilkoma telefonami, wklej obiekt <code>firebaseConfig</code> JSON poniżej.
+        Dane synchronizują się automatycznie na żywo między wszystkimi telefonami. Jeśli w konsoli Firebase wygasł tryb testowy (30 dni), ustaw w zakładce <em>Firestore → Rules</em>: <code>allow read, write: if true;</code>.
       </p>
-      <div class="form-group">
-        <label for="firebaseConfigInput">Konfiguracja Firebase (JSON)</label>
-        <textarea id="firebaseConfigInput" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
-      </div>
       <div style="display:flex; gap:8px; margin-bottom:8px;">
-        <button type="button" class="btn btn-blue" style="flex:1;" onclick="saveFirebaseConfig()">Połącz i synchronizuj</button>
-        <button type="button" class="btn btn-secondary" onclick="syncNow(true)">↻ Odśwież</button>
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="forcePushAllToCloud()">⬆️ Wyślij lokalne do chmury</button>
+        <button type="button" class="btn btn-secondary" onclick="reconnectFirebase()">↻ Połącz ponownie</button>
       </div>
-      <div style="display:flex; gap:8px;">
-        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeModal('firebaseModal')">Zamknij</button>
-        <button type="button" class="btn btn-danger-ghost" onclick="disconnectFirebase()">Rozłącz chmurę</button>
-      </div>
+      <button type="button" class="btn btn-secondary" style="width:100%;" onclick="closeModal('firebaseModal')">Zamknij</button>
     </div>
   </div>
 
@@ -1138,19 +1131,34 @@
       const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
       document.getElementById('pwa-manifest').href = URL.createObjectURL(manifestBlob);
 
-      if ('serviceWorker' in navigator) {
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.register('./sw.js').then(reg => {
+            reg.update().catch(() => {});
+          }).catch(() => {});
         });
       }
     })();
 
     // =========================================================
-    // 2. Constants & Default State (v21)
+    // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
     const STORAGE_KEY = 'zbiornik_on_2500_v21';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAR3abC-PlirjVVeTKaRDIBmd-hsoWc_rc",
+      authDomain: "tankowanie2500.firebaseapp.com",
+      projectId: "tankowanie2500",
+      storageBucket: "tankowanie2500.firebasestorage.app",
+      messagingSenderId: "524296814597",
+      appId: "1:524296814597:web:c220b9cedeedb1d3a21c6c"
+    };
+
+    const COL_OPERATIONS = 'zbiornik_2500_operacje';
+    const COL_SETTINGS = 'zbiornik_2500';
+    const DOC_SETTINGS = 'ustawienia';
 
     const DEFAULT_VEHICLES = [
       { id: 'v_jcb', name: 'JCB Fastrac 185-65', type: 'tractor', counter: 0, photo: '' },
@@ -1165,14 +1173,30 @@
       { id: 'v_corsa', name: 'Opel Corsa', type: 'car', counter: 0, photo: '' }
     ];
 
-    let state = loadState();
+    let state = loadLocalState();
     let selectedRefuelUser = USERS[0];
     let pendingPhotoVehicleId = null;
     let firebaseDb = null;
+    let unsubOps = null;
+    let unsubSettings = null;
+    let initialServerSyncDone = false;
 
-    function loadState() {
+    function loadLocalState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        let raw = localStorage.getItem(STORAGE_KEY);
+        // Migracja ze starszych wersji localStorage, jeśli v21 jest jeszcze puste
+        if (!raw) {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && (k.includes('zbiornik') || k.includes('tankowania'))) {
+              const candidate = localStorage.getItem(k);
+              if (candidate && candidate.includes('operations')) {
+                raw = candidate;
+                break;
+              }
+            }
+          }
+        }
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
@@ -1180,8 +1204,6 @@
             vehicles: Array.isArray(parsed.vehicles) && parsed.vehicles.length ? parsed.vehicles : structuredClone(DEFAULT_VEHICLES),
             operations: Array.isArray(parsed.operations) ? parsed.operations : [],
             serviceLogs: Array.isArray(parsed.serviceLogs) ? parsed.serviceLogs : [],
-            manualTankOffset: typeof parsed.manualTankOffset === 'number' ? parsed.manualTankOffset : 0,
-            firebaseConfig: parsed.firebaseConfig || null,
             updatedAt: parsed.updatedAt || Date.now()
           };
         }
@@ -1193,26 +1215,259 @@
         vehicles: structuredClone(DEFAULT_VEHICLES),
         operations: [],
         serviceLogs: [],
-        manualTankOffset: 0,
-        firebaseConfig: null,
         updatedAt: Date.now()
       };
     }
 
-    function saveState(pushCloud = true) {
+    function saveLocalCache() {
       state.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        showToast('Uwaga: pamięć przeglądarki pełna (zmniejsz zdjęcia).');
-      }
-      if (pushCloud && firebaseDb) {
-        pushStateToFirebase();
+        showToast('Uwaga: pamięć lokalna pełna (zmniejsz zdjęcia).');
       }
     }
 
+    function cleanForFirestore(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
     // =========================================================
-    // 3. Core Calculations (Tank Level & Per-User Limits)
+    // 3. Real-time Firebase Firestore Sync (onSnapshot)
+    // =========================================================
+    function setSyncBadge(mode, label) {
+      const pill = document.getElementById('syncStatusBtn');
+      const txt = document.getElementById('syncStatusText');
+      pill.classList.remove('online', 'error');
+      if (mode === 'online') pill.classList.add('online');
+      if (mode === 'error') pill.classList.add('error');
+      txt.textContent = label;
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    function normalizeOperation(id, raw) {
+      let type = raw.type || raw.typ || 'refuel';
+      if (type === 'tankowanie') type = 'refuel';
+      if (type === 'dostawa') type = 'delivery';
+      if (type === 'audyt' || type === 'bagnet') type = 'audit';
+      if (type === 'doplata') type = 'topup';
+
+      let ts = raw.timestamp || raw.data || Date.now();
+      if (ts && typeof ts === 'object' && typeof ts.toMillis === 'function') {
+        ts = ts.toMillis();
+      } else if (typeof ts === 'string') {
+        const parsed = Date.parse(ts);
+        ts = isNaN(parsed) ? Date.now() : parsed;
+      }
+
+      const liters = Number(raw.liters ?? raw.litry ?? 0);
+      const pricePerLiter = Number(raw.pricePerLiter ?? raw.cena ?? 0);
+      const user = raw.user || raw.osoba || (type === 'delivery' ? 'Dostawa ON' : USERS[0]);
+      const vehicleName = raw.vehicleName || raw.pojazd || '';
+      const matchedVeh = state.vehicles.find(v => v.id === raw.vehicleId || v.name === vehicleName);
+
+      return {
+        id: id || raw.id || ('op_' + ts),
+        type,
+        timestamp: Number(ts),
+        user,
+        vehicleId: raw.vehicleId || (matchedVeh ? matchedVeh.id : ''),
+        vehicleName,
+        liters,
+        pricePerLiter,
+        totalPln: Number(raw.totalPln ?? raw.kwota ?? (liters * pricePerLiter)),
+        paidPln: Number(raw.paidPln ?? raw.wplata ?? 0),
+        splits: raw.splits || raw.podzial || null,
+        counter: raw.counter ?? raw.licznik ?? null,
+        theoreticalLiters: Number(raw.theoreticalLiters ?? 0),
+        measuredLiters: Number(raw.measuredLiters ?? raw.pomiar ?? liters),
+        diffLiters: Number(raw.diffLiters ?? raw.roznica ?? 0),
+        appliedCorrection: raw.appliedCorrection !== undefined ? Boolean(raw.appliedCorrection) : true,
+        note: raw.note || raw.notatka || raw.uwagi || ''
+      };
+    }
+
+    async function initRealtimeSync() {
+      setSyncBadge('connecting', 'Łączenie...');
+      initialServerSyncDone = false;
+      try {
+        if (!window.firebase) {
+          await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+          await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        firebaseDb = firebase.firestore();
+
+        try {
+          await firebaseDb.enablePersistence({ synchronizeTabs: true });
+        } catch (err) {
+          // Ignoruj gdy otwarte w wielu kartach
+        }
+
+        if (unsubOps) unsubOps();
+        if (unsubSettings) unsubSettings();
+
+        // 1. Nasłuch na żywo kolekcji operacji
+        unsubOps = firebaseDb.collection(COL_OPERATIONS).onSnapshot(
+          (snapshot) => {
+            const remoteOps = [];
+            snapshot.forEach((doc) => {
+              remoteOps.push(normalizeOperation(doc.id, doc.data()));
+            });
+            remoteOps.sort((a, b) => b.timestamp - a.timestamp);
+
+            if (!snapshot.metadata.fromCache) {
+              if (!initialServerSyncDone && remoteOps.length === 0 && state.operations.length > 0) {
+                initialServerSyncDone = true;
+                forcePushAllToCloud(true);
+              } else {
+                initialServerSyncDone = true;
+                state.operations = remoteOps;
+                saveLocalCache();
+                renderAll();
+              }
+            } else if (remoteOps.length > 0) {
+              state.operations = remoteOps;
+              saveLocalCache();
+              renderAll();
+            }
+
+            setSyncBadge('online', snapshot.metadata.fromCache ? 'Cache • Sync' : 'Live Sync');
+            updateDiagBox('Połączono na żywo z projektem <strong>tankowanie2500</strong>. Liczba operacji w chmurze: <strong>' + remoteOps.length + '</strong>.');
+          },
+          (error) => {
+            console.error('Błąd Firestore operations:', error);
+            if (error.code === 'permission-denied') {
+              setSyncBadge('error', 'Brak uprawnień');
+              updateDiagBox('⚠️ <strong>Odmowa dostępu (permission-denied):</strong> Wygasły reguły testowe w Firebase Console! Wejdź w Firestore Database → Reguły (Rules) i ustaw <code>allow read, write: if true;</code>.');
+            } else {
+              setSyncBadge('error', 'Offline');
+              updateDiagBox('Brak połączenia z serwerem Firebase (' + error.message + '). Zmiany zapisują się lokalnie.');
+            }
+          }
+        );
+
+        // 2. Nasłuch na żywo ustawień, floty (zdjęcia, liczniki) i serwisu
+        unsubSettings = firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).onSnapshot(
+          (doc) => {
+            if (doc.exists) {
+              const data = doc.data();
+              const incomingVehicles = data.vehicles || data.pojazdy;
+              const incomingServices = data.serviceLogs || data.serwis;
+              let changed = false;
+
+              if (Array.isArray(incomingVehicles) && incomingVehicles.length > 0) {
+                state.vehicles = incomingVehicles;
+                changed = true;
+              }
+              if (Array.isArray(incomingServices)) {
+                state.serviceLogs = incomingServices;
+                changed = true;
+              }
+              if (changed) {
+                saveLocalCache();
+                renderAll();
+              }
+            } else if (!doc.metadata.fromCache) {
+              pushSettingsToCloud();
+            }
+          },
+          (error) => {
+            console.warn('Błąd Firestore settings:', error);
+          }
+        );
+      } catch (e) {
+        console.error('Błąd inicjalizacji Firebase:', e);
+        setSyncBadge('error', 'Offline');
+      }
+    }
+
+    function updateDiagBox(html) {
+      const box = document.getElementById('firebaseDiagBox');
+      if (box) box.innerHTML = html;
+    }
+
+    async function pushOperationToCloud(op) {
+      saveLocalCache();
+      if (!firebaseDb) return;
+      try {
+        await firebaseDb.collection(COL_OPERATIONS).doc(op.id).set(cleanForFirestore(op));
+      } catch (e) {
+        console.warn('Kolejka offline Firestore dla operacji:', e);
+      }
+    }
+
+    async function deleteOperationFromCloud(id) {
+      saveLocalCache();
+      if (!firebaseDb) return;
+      try {
+        await firebaseDb.collection(COL_OPERATIONS).doc(id).delete();
+      } catch (e) {
+        console.warn('Błąd usuwania w chmurze:', e);
+      }
+    }
+
+    async function pushSettingsToCloud() {
+      saveLocalCache();
+      if (!firebaseDb) return;
+      try {
+        await firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).set(cleanForFirestore({
+          vehicles: state.vehicles,
+          serviceLogs: state.serviceLogs,
+          users: USERS,
+          capacity: TANK_CAPACITY,
+          updatedAt: Date.now()
+        }), { merge: true });
+      } catch (e) {
+        console.warn('Błąd zapisu ustawień/floty w chmurze:', e);
+      }
+    }
+
+    async function forcePushAllToCloud(silent = false) {
+      if (!firebaseDb) {
+        if (!silent) showToast('Brak połączenia z Firebase.');
+        return;
+      }
+      try {
+        const batch = firebaseDb.batch();
+        for (const op of state.operations) {
+          const ref = firebaseDb.collection(COL_OPERATIONS).doc(op.id);
+          batch.set(ref, cleanForFirestore(op));
+        }
+        const settingsRef = firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS);
+        batch.set(settingsRef, cleanForFirestore({
+          vehicles: state.vehicles,
+          serviceLogs: state.serviceLogs,
+          users: USERS,
+          capacity: TANK_CAPACITY,
+          updatedAt: Date.now()
+        }), { merge: true });
+        await batch.commit();
+        if (!silent) showToast('Wysłano wszystkie lokalne dane do chmury!');
+      } catch (e) {
+        if (!silent) showToast('Błąd wysyłania: ' + (e.message || 'sprawdź reguły Firestore'));
+      }
+    }
+
+    function reconnectFirebase() {
+      initRealtimeSync();
+      showToast('Ponawiam połączenie z Firestore...');
+    }
+
+    // =========================================================
+    // 4. Core Calculations (Tank Level & Per-User Limits)
     // =========================================================
     function getAverageFuelPrice() {
       const deliveries = state.operations.filter(op => op.type === 'delivery' && op.liters > 0 && op.pricePerLiter > 0);
@@ -1227,7 +1482,6 @@
       let refueled = 0;
       let lastAudit = null;
 
-      // Sort chronologically
       const sorted = [...state.operations].sort((a, b) => a.timestamp - b.timestamp);
       let runningLevel = 0;
 
@@ -1300,14 +1554,13 @@
     }
 
     // =========================================================
-    // 4. UI Rendering
+    // 5. UI Rendering
     // =========================================================
     function renderAll() {
       renderTankOverview();
       renderRefuelUserChips();
       populateVehicleSelects();
       populateUserSelects();
-      renderDeliverySplits();
       renderHistory();
       renderSettlements();
       renderFleetAndService();
@@ -1446,19 +1699,20 @@
     }
 
     // =========================================================
-    // 5. Actions: Refuel, Delivery (Per-User Limits), Audit
+    // 6. Actions: Refuel, Delivery (Per-User Limits), Audit
     // =========================================================
     function setActionMode(mode) {
       ['refuel', 'delivery', 'audit'].forEach(m => {
         document.getElementById(`panel-${m}`).classList.toggle('hidden', m !== mode);
         document.getElementById(`mode${m.charAt(0).toUpperCase() + m.slice(1)}Btn`).classList.toggle('active', m === mode);
       });
-      if (mode === 'audit') {
-        renderTankOverview();
+      if (mode === 'audit') renderTankOverview();
+      if (mode === 'delivery' && !document.getElementById('deliveryUserSplits').innerHTML.trim()) {
+        renderDeliverySplits();
       }
     }
 
-    function submitRefuel() {
+    async function submitRefuel() {
       const vehId = document.getElementById('refuelVehicle').value;
       const veh = state.vehicles.find(v => v.id === vehId);
       const liters = parseFloat(document.getElementById('refuelLiters').value);
@@ -1475,12 +1729,14 @@
         }
       }
 
+      let counterChanged = false;
       if (!isNaN(counter) && counter > 0) {
         veh.counter = counter;
+        counterChanged = true;
       }
 
-      state.operations.unshift({
-        id: 'op_' + Date.now(),
+      const op = {
+        id: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'refuel',
         timestamp: Date.now(),
         user: selectedRefuelUser,
@@ -1489,16 +1745,19 @@
         liters: Number(liters.toFixed(2)),
         counter: !isNaN(counter) && counter > 0 ? counter : null,
         note
-      });
+      };
+
+      state.operations.unshift(op);
 
       document.getElementById('refuelLiters').value = '';
       document.getElementById('refuelCounter').value = '';
       document.getElementById('refuelNote').value = '';
       document.getElementById('ocrStatusBox').classList.add('hidden');
 
-      saveState();
       renderAll();
-      showToast(`Zapisano tankowanie: ${liters} L (${selectedRefuelUser})`);
+      await pushOperationToCloud(op);
+      if (counterChanged) await pushSettingsToCloud();
+      showToast(`Zapisano i zsynchronizowano: ${liters} L (${selectedRefuelUser})`);
     }
 
     function renderDeliverySplits() {
@@ -1524,10 +1783,12 @@
 
       let paidSum = 0;
       USERS.forEach(u => {
-        const pln = parseFloat(document.getElementById(`splitPln_${u}`).value) || 0;
+        const el = document.getElementById(`splitPln_${u}`);
+        const pln = el ? (parseFloat(el.value) || 0) : 0;
         paidSum += pln;
         const allocL = price > 0 ? (pln / price) : 0;
-        document.getElementById(`splitLiters_${u}`).textContent = `Przydział: ${allocL.toFixed(1)} L`;
+        const lbl = document.getElementById(`splitLiters_${u}`);
+        if (lbl) lbl.textContent = `Przydział: ${allocL.toFixed(1)} L`;
       });
 
       document.getElementById('deliveryPaidSum').textContent = `${paidSum.toFixed(2)} zł`;
@@ -1546,7 +1807,7 @@
       recalcDeliverySplits();
     }
 
-    function submitDelivery() {
+    async function submitDelivery() {
       const liters = parseFloat(document.getElementById('deliveryLiters').value);
       const price = parseFloat(document.getElementById('deliveryPrice').value);
       const note = document.getElementById('deliveryNote').value.trim();
@@ -1562,8 +1823,8 @@
         totalPaid += val;
       });
 
-      state.operations.unshift({
-        id: 'op_' + Date.now(),
+      const op = {
+        id: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'delivery',
         timestamp: Date.now(),
         user: 'Dostawa ON',
@@ -1573,7 +1834,9 @@
         paidPln: Number(totalPaid.toFixed(2)),
         splits,
         note
-      });
+      };
+
+      state.operations.unshift(op);
 
       document.getElementById('deliveryLiters').value = '';
       document.getElementById('deliveryPrice').value = '';
@@ -1581,10 +1844,10 @@
       USERS.forEach(u => document.getElementById(`splitPln_${u}`).value = '');
       recalcDeliverySplits();
 
-      saveState();
       renderAll();
       setActionMode('refuel');
-      showToast(`Dodano dostawę ${liters} L i przydzielono limity!`);
+      await pushOperationToCloud(op);
+      showToast(`Dodano dostawę ${liters} L i wysłano do chmury!`);
     }
 
     function previewAuditDiff() {
@@ -1601,7 +1864,7 @@
       box.classList.remove('hidden');
     }
 
-    function submitAudit() {
+    async function submitAudit() {
       const measured = parseFloat(document.getElementById('auditMeasuredLiters').value);
       const apply = document.getElementById('auditApplyCorrection').checked;
       const user = document.getElementById('auditUser').value;
@@ -1614,8 +1877,8 @@
       const stats = calculateTankStats();
       const diff = measured - stats.currentLiters;
 
-      state.operations.unshift({
-        id: 'op_' + Date.now(),
+      const op = {
+        id: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'audit',
         timestamp: Date.now(),
         user,
@@ -1624,20 +1887,22 @@
         diffLiters: Number(diff.toFixed(1)),
         appliedCorrection: apply,
         note
-      });
+      };
+
+      state.operations.unshift(op);
 
       document.getElementById('auditMeasuredLiters').value = '';
       document.getElementById('auditNote').value = '';
       document.getElementById('auditDiffPreview').classList.add('hidden');
 
-      saveState();
       renderAll();
       setActionMode('refuel');
+      await pushOperationToCloud(op);
       showToast(`Zapisano audyt bagnetu: ${measured} L`);
     }
 
     // =========================================================
-    // 6. Camera OCR for Pump Counter
+    // 7. Camera OCR for Pump Counter
     // =========================================================
     function triggerOcrScan() {
       document.getElementById('ocrFileInput').click();
@@ -1653,13 +1918,7 @@
 
       try {
         if (!window.Tesseract) {
-          await new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-            s.onload = resolve;
-            s.onerror = reject;
-            document.head.appendChild(s);
-          });
+          await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
         }
 
         const result = await window.Tesseract.recognize(file, 'eng', {
@@ -1670,7 +1929,6 @@
         const matches = rawText.match(/\d+(\.\d{1,2})?/g);
 
         if (matches && matches.length) {
-          // Pick most plausible fuel quantity (between 0.5 and 1500)
           const candidates = matches.map(Number).filter(n => n >= 0.5 && n <= 1500);
           if (candidates.length) {
             const detected = candidates[0];
@@ -1689,7 +1947,7 @@
     }
 
     // =========================================================
-    // 7. History, Filtering & Excel Export (NO sharing buttons)
+    // 8. History, Filtering & Excel Export
     // =========================================================
     function getFilteredOperations() {
       const type = document.getElementById('filterType').value;
@@ -1750,7 +2008,7 @@
         }
 
         if (op.type === 'delivery') {
-          const splitSummary = op.splits
+          const splitSummary = op.splits && op.pricePerLiter > 0
             ? USERS.filter(u => op.splits[u] > 0).map(u => `${u}: ${op.splits[u]} zł (${(op.splits[u] / op.pricePerLiter).toFixed(1)} L)`).join(', ')
             : '';
           return `
@@ -1804,11 +2062,11 @@
       }).join('');
     }
 
-    function deleteOperation(id) {
-      if (!confirm('Usunąć ten wpis z historii? Stan zbiornika i limity zostaną przeliczone.')) return;
+    async function deleteOperation(id) {
+      if (!confirm('Usunąć ten wpis z historii na wszystkich urządzeniach?')) return;
       state.operations = state.operations.filter(o => o.id !== id);
-      saveState();
       renderAll();
+      await deleteOperationFromCloud(id);
       showToast('Usunięto wpis.');
     }
 
@@ -1846,7 +2104,7 @@
     }
 
     // =========================================================
-    // 8. Settlements & Per-User Limits
+    // 9. Settlements & Per-User Limits
     // =========================================================
     function renderSettlements() {
       const balances = calculateUserBalances();
@@ -1888,7 +2146,7 @@
       document.getElementById('topupModal').classList.add('open');
     }
 
-    function saveUserTopup() {
+    async function saveUserTopup() {
       const user = document.getElementById('topupUser').value;
       const pln = parseFloat(document.getElementById('topupPln').value);
       const price = parseFloat(document.getElementById('topupPrice').value);
@@ -1899,8 +2157,8 @@
       }
 
       const liters = pln / price;
-      state.operations.unshift({
-        id: 'op_' + Date.now(),
+      const op = {
+        id: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'topup',
         timestamp: Date.now(),
         user,
@@ -1908,18 +2166,20 @@
         pricePerLiter: Number(price.toFixed(2)),
         liters: Number(liters.toFixed(2)),
         note
-      });
+      };
+
+      state.operations.unshift(op);
 
       document.getElementById('topupPln').value = '';
       document.getElementById('topupNote').value = '';
       closeModal('topupModal');
-      saveState();
       renderAll();
+      await pushOperationToCloud(op);
       showToast(`Dodano +${liters.toFixed(1)} L limitu dla: ${user}`);
     }
 
     // =========================================================
-    // 9. Fleet Photos & Service Log with Threshold Alerts
+    // 10. Fleet Photos & Service Log with Threshold Alerts
     // =========================================================
     function renderFleetAndService() {
       const fleetContainer = document.getElementById('fleetList');
@@ -1946,7 +2206,6 @@
         `;
       }).join('');
 
-      // Service Logs + Threshold Alerts
       const alertsBox = document.getElementById('serviceAlertsContainer');
       const logsBox = document.getElementById('serviceLogsList');
       const activeAlerts = [];
@@ -2009,22 +2268,22 @@
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
-        img.onload = function() {
+        img.onload = async function() {
           const canvas = document.createElement('canvas');
-          const maxW = 420;
+          const maxW = 360;
           const scale = Math.min(1, maxW / img.width);
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.74);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.68);
           const veh = state.vehicles.find(v => v.id === pendingPhotoVehicleId);
           if (veh) {
             veh.photo = compressedDataUrl;
-            saveState();
             renderAll();
-            showToast(`Zapisano zdjęcie dla: ${veh.name}`);
+            await pushSettingsToCloud();
+            showToast(`Zapisano i zsynchronizowano zdjęcie: ${veh.name}`);
           }
           pendingPhotoVehicleId = null;
         };
@@ -2038,7 +2297,7 @@
       document.getElementById('addVehicleModal').classList.add('open');
     }
 
-    function saveNewVehicle() {
+    async function saveNewVehicle() {
       const name = document.getElementById('newVehName').value.trim();
       const type = document.getElementById('newVehType').value;
       const counter = parseFloat(document.getElementById('newVehCounter').value) || 0;
@@ -2055,8 +2314,8 @@
       document.getElementById('newVehName').value = '';
       document.getElementById('newVehCounter').value = '';
       closeModal('addVehicleModal');
-      saveState();
       renderAll();
+      await pushSettingsToCloud();
       showToast(`Dodano pojazd: ${name}`);
     }
 
@@ -2064,7 +2323,7 @@
       document.getElementById('addServiceModal').classList.add('open');
     }
 
-    function saveServiceLog() {
+    async function saveServiceLog() {
       const vehId = document.getElementById('srvVehicle').value;
       const veh = state.vehicles.find(v => v.id === vehId);
       const title = document.getElementById('srvTitle').value.trim();
@@ -2094,20 +2353,20 @@
       document.getElementById('srvNextCounter').value = '';
       document.getElementById('srvCost').value = '';
       closeModal('addServiceModal');
-      saveState();
       renderAll();
-      showToast('Zapisano wpis serwisowy.');
+      await pushSettingsToCloud();
+      showToast('Zapisano i zsynchronizowano wpis serwisowy.');
     }
 
-    function deleteServiceLog(id) {
+    async function deleteServiceLog(id) {
       if (!confirm('Usunąć ten wpis serwisowy?')) return;
       state.serviceLogs = state.serviceLogs.filter(s => s.id !== id);
-      saveState();
       renderAll();
+      await pushSettingsToCloud();
     }
 
     // =========================================================
-    // 10. Navigation, Modals & Helpers
+    // 11. Navigation, Modals & Easter Egg
     // =========================================================
     function switchTab(tabName) {
       ['refuel', 'history', 'settlements', 'service'].forEach(t => {
@@ -2118,6 +2377,10 @@
       if (tabName === 'history') renderHistory();
       if (tabName === 'settlements') renderSettlements();
       if (tabName === 'service') renderFleetAndService();
+    }
+
+    function openFirebaseModal() {
+      document.getElementById('firebaseModal').classList.add('open');
     }
 
     function closeModal(id) {
@@ -2140,122 +2403,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    // =========================================================
-    // 11. Optional Firebase Cloud Synchronization
-    // =========================================================
-    function openFirebaseModal() {
-      if (state.firebaseConfig) {
-        document.getElementById('firebaseConfigInput').value = JSON.stringify(state.firebaseConfig, null, 2);
-      }
-      document.getElementById('firebaseModal').classList.add('open');
-    }
-
-    async function initFirebaseIfConfigured() {
-      if (!state.firebaseConfig) return;
-      try {
-        if (!window.firebase) {
-          await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-          await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
-        }
-        if (!firebase.apps.length) {
-          firebase.initializeApp(state.firebaseConfig);
-        }
-        firebaseDb = firebase.firestore();
-        updateSyncBadge(true);
-        await syncNow(false);
-      } catch (e) {
-        console.warn('Firebase offline/błąd konfiguracji:', e);
-        updateSyncBadge(false);
-      }
-    }
-
-    function loadScript(src) {
-      return new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = reject;
-        document.head.appendChild(s);
-      });
-    }
-
-    function updateSyncBadge(isOnline) {
-      const pill = document.getElementById('syncStatusBtn');
-      const txt = document.getElementById('syncStatusText');
-      pill.classList.toggle('online', isOnline);
-      txt.textContent = isOnline ? 'Firebase OK' : 'Lokalnie';
-    }
-
-    async function saveFirebaseConfig() {
-      try {
-        const raw = document.getElementById('firebaseConfigInput').value.trim();
-        const cfg = JSON.parse(raw);
-        state.firebaseConfig = cfg;
-        saveState(false);
-        await initFirebaseIfConfigured();
-        closeModal('firebaseModal');
-        showToast('Połączono z Firebase!');
-      } catch (e) {
-        showToast('Niepoprawny format JSON konfiguracji Firebase.');
-      }
-    }
-
-    async function pushStateToFirebase() {
-      if (!firebaseDb) return;
-      try {
-        await firebaseDb.collection('tankowania2500').doc('v21_state').set({
-          vehicles: state.vehicles,
-          operations: state.operations,
-          serviceLogs: state.serviceLogs,
-          updatedAt: state.updatedAt
-        });
-      } catch (e) {
-        console.warn('Nie udało się wysłać do chmury:', e);
-      }
-    }
-
-    async function syncNow(notify = true) {
-      if (!firebaseDb) {
-        if (notify) showToast('Tryb lokalny (brak konfiguracji Firebase).');
-        return;
-      }
-      try {
-        const doc = await firebaseDb.collection('tankowania2500').doc('v21_state').get();
-        if (doc.exists) {
-          const remote = doc.data();
-          if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
-            state.vehicles = remote.vehicles || state.vehicles;
-            state.operations = remote.operations || state.operations;
-            state.serviceLogs = remote.serviceLogs || state.serviceLogs;
-            state.updatedAt = remote.updatedAt;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            renderAll();
-            if (notify) showToast('Pobrano nowsze dane z chmury!');
-          } else {
-            await pushStateToFirebase();
-            if (notify) showToast('Dane zsynchronizowane z chmurą!');
-          }
-        } else {
-          await pushStateToFirebase();
-          if (notify) showToast('Wysłano lokalną bazę do Firebase.');
-        }
-      } catch (e) {
-        if (notify) showToast('Błąd synchronizacji (brak sieci?).');
-      }
-    }
-
-    function disconnectFirebase() {
-      state.firebaseConfig = null;
-      firebaseDb = null;
-      saveState(false);
-      updateSyncBadge(false);
-      closeModal('firebaseModal');
-      showToast('Rozłączono Firebase. Działasz lokalnie.');
-    }
-
-    // =========================================================
-    // 12. Easter Egg: Snupeusz Studio — Java Developer
-    // =========================================================
     let badgeClickCount = 0;
     let badgeClickTimer = null;
     document.getElementById('versionBadge').addEventListener('click', () => {
@@ -2290,8 +2437,9 @@
     }
 
     // Boot
+    renderDeliverySplits();
     renderAll();
-    initFirebaseIfConfigured();
+    initRealtimeSync();
   </script>
 </body>
 </html>
