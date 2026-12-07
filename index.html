@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v22 — Synchronizacja Live</title>
+  <title>Tankowania2500 v23 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -746,7 +746,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v22</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v23</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1136,7 +1136,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v22 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v23 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1148,7 +1148,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v22",
+        name: "Tankowania2500 v23",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -1178,7 +1178,7 @@
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v22';
+    const STORAGE_KEY = 'zbiornik_on_2500_v23';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -1243,7 +1243,7 @@
           const parsed = JSON.parse(raw);
           return {
             users: USERS,
-            vehicles: Array.isArray(parsed.vehicles) && parsed.vehicles.length ? parsed.vehicles : structuredClone(DEFAULT_VEHICLES),
+            vehicles: normalizeVehiclesList(parsed.vehicles),
             operations: Array.isArray(parsed.operations) ? parsed.operations : [],
             serviceLogs: Array.isArray(parsed.serviceLogs) ? parsed.serviceLogs : [],
             updatedAt: parsed.updatedAt || Date.now()
@@ -1291,6 +1291,44 @@
       if (!box) return;
       box.className = isError ? 'alert alert-danger' : 'alert alert-info';
       box.innerHTML = html;
+    }
+
+    function normalizeVehicle(item, idx) {
+      if (typeof item === 'string') {
+        const cleanName = item.trim();
+        const existing = DEFAULT_VEHICLES.find(d => d.name.toLowerCase() === cleanName.toLowerCase());
+        const isTractor = /jcb|massey|ferguson|zetor|bizon|c-330|c-360|ursus|john deere|ciągnik|traktor/i.test(cleanName);
+        return {
+          id: existing ? existing.id : ('v_' + idx + '_' + cleanName.replace(/[^a-z0-9]/gi, '').toLowerCase()),
+          name: cleanName || (DEFAULT_VEHICLES[idx] ? DEFAULT_VEHICLES[idx].name : `Pojazd ${idx + 1}`),
+          type: existing ? existing.type : (isTractor ? 'tractor' : 'car'),
+          counter: existing ? existing.counter : 0,
+          photo: ''
+        };
+      }
+      if (item && typeof item === 'object') {
+        const rawName = item.name || item.nazwa || item.title || item.pojazd || item.vehicleName || '';
+        const fallback = DEFAULT_VEHICLES[idx] || { id: 'v_' + idx, name: `Pojazd ${idx + 1}`, type: 'car', counter: 0, photo: '' };
+        const finalName = String(rawName).trim() || fallback.name;
+        const rawType = item.type || item.typ || item.category || '';
+        const isTractor = rawType === 'tractor' || rawType === 'maszyna' || rawType === 'mth' ||
+          /jcb|massey|ferguson|zetor|bizon|c-330|c-360|ursus|john deere/i.test(finalName);
+        return {
+          id: item.id || fallback.id,
+          name: finalName,
+          type: isTractor ? 'tractor' : 'car',
+          counter: Number(item.counter ?? item.licznik ?? fallback.counter ?? 0),
+          photo: item.photo || item.zdjecie || item.img || ''
+        };
+      }
+      return DEFAULT_VEHICLES[idx] ? { ...DEFAULT_VEHICLES[idx] } : { id: 'v_' + idx, name: `Pojazd ${idx + 1}`, type: 'car', counter: 0, photo: '' };
+    }
+
+    function normalizeVehiclesList(list) {
+      if (!Array.isArray(list) || list.length === 0) {
+        return structuredClone(DEFAULT_VEHICLES);
+      }
+      return list.map((item, idx) => normalizeVehicle(item, idx));
     }
 
     function normalizeOperation(id, raw) {
@@ -1417,8 +1455,13 @@
               let changed = false;
 
               if (Array.isArray(incomingVehicles) && incomingVehicles.length > 0) {
-                state.vehicles = incomingVehicles;
+                const hadMissingNames = incomingVehicles.some(v => typeof v === 'string' || !v || !v.name);
+                state.vehicles = normalizeVehiclesList(incomingVehicles);
                 changed = true;
+                if (hadMissingNames && !doc.metadata.fromCache) {
+                  logSync('Naprawiam format listy pojazdów w chmurze (string -> obiekt)...');
+                  pushSettingsToCloud();
+                }
               }
               if (Array.isArray(incomingServices)) {
                 state.serviceLogs = incomingServices;
@@ -1500,7 +1543,7 @@
         const setDoc = await firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).get({ source: 'server' });
         if (setDoc.exists) {
           const d = setDoc.data();
-          if (Array.isArray(d.vehicles) && d.vehicles.length) state.vehicles = d.vehicles;
+          if (Array.isArray(d.vehicles) && d.vehicles.length) state.vehicles = normalizeVehiclesList(d.vehicles);
           if (Array.isArray(d.serviceLogs)) state.serviceLogs = d.serviceLogs;
         }
 

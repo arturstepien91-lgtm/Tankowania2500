@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v22-sync-fix';
+const CACHE_NAME = 'tankowania2500-v23-vehicles-fix';
 const CORE_ASSETS = [
   './',
   './index.html'
