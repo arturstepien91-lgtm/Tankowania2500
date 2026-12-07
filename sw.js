@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v21-live-fix';
+const CACHE_NAME = 'tankowania2500-v22-sync-fix';
 const CORE_ASSETS = [
   './',
   './index.html'
@@ -30,12 +30,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Nie przechwytuj zapytań do Firebase / Google APIs
-  if (
-    url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('firebaseio.com') ||
-    url.hostname.includes('gstatic.com')
-  ) {
+  // Nigdy nie przechwytuj zapytań do Firebase, Firestore ani zewnętrznych skryptów
+  if (url.origin !== self.location.origin) {
     return;
   }
 
@@ -54,19 +50,6 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => {
-      return (
-        cached ||
-        fetch(req)
-          .then((networkRes) => {
-            if (networkRes && networkRes.status === 200) {
-              const resClone = networkRes.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
-            }
-            return networkRes;
-          })
-          .catch(() => cached)
-      );
-    })
+    caches.match(req).then((cached) => cached || fetch(req))
   );
 });
