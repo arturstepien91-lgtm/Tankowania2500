@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v23 — Synchronizacja Live</title>
+  <title>Tankowania2500 v24 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -448,11 +448,24 @@
       color: var(--text);
       text-align: center;
       cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .user-chip.over-limit {
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(239, 68, 68, 0.14);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
     }
 
     .user-chip.active {
       border-color: var(--accent);
       background: var(--accent-soft);
+    }
+
+    .user-chip.active.over-limit {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.24);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
     }
 
     .user-chip-name {
@@ -746,7 +759,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v23</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v24</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1136,7 +1149,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v23 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v24 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1148,7 +1161,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v23",
+        name: "Tankowania2500 v24",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -1178,7 +1191,7 @@
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v23';
+    const STORAGE_KEY = 'zbiornik_on_2500_v24';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -1722,10 +1735,11 @@
       const container = document.getElementById('refuelUserChips');
       container.innerHTML = USERS.map(u => {
         const rem = balances[u].remainingLiters;
-        const isNeg = rem < 0;
+        const isNeg = rem < -0.05;
         const active = u === selectedRefuelUser ? 'active' : '';
+        const overClass = isNeg ? 'over-limit' : '';
         return `
-          <div class="user-chip ${active}" onclick="selectRefuelUser('${u}')">
+          <div class="user-chip ${active} ${overClass}" onclick="selectRefuelUser('${u}')">
             <div class="user-chip-name">${u}</div>
             <div class="user-chip-bal ${isNeg ? 'neg' : ''}">${rem >= 0 ? '+' : ''}${rem.toFixed(1)} L</div>
           </div>
@@ -1753,7 +1767,7 @@
       const afterRefuel = userBal.remainingLiters - enteredLiters;
       if (afterRefuel < -0.05) {
         const over = Math.abs(afterRefuel).toFixed(1);
-        banner.innerHTML = `⚠️ <div><strong>Alert limitu (${selectedRefuelUser}):</strong> Dostępny limit wynosi <strong>${userBal.remainingLiters.toFixed(1)} L</strong>. Po tym tankowaniu przekroczysz limit o <strong>${over} L</strong>!</div>`;
+        banner.innerHTML = `🚨 <div><strong>Przekroczono limit (${selectedRefuelUser}):</strong> Dostępne <strong>${userBal.remainingLiters.toFixed(1)} L</strong>, po tym wpisie będzie <strong>${afterRefuel.toFixed(1)} L</strong> (poza limitem o <strong>${over} L</strong>). Tankowanie można zapisać normalnie.</div>`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
