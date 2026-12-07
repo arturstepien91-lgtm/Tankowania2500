@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v23-vehicles-fix';
+const CACHE_NAME = 'tankowania2500-v24-red-limit-glow';
 const CORE_ASSETS = [
   './',
   './index.html'
