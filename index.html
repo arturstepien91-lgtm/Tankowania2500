@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v25 — Synchronizacja Live</title>
+  <title>Tankowania2500 v26 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -822,6 +822,36 @@
       opacity: 1;
     }
 
+    .stats-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chart-canvas-wrap {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+
+    .chart-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+
+    .backup-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
     pre.diag-log {
       background: #090e1a;
       border: 1px solid var(--border);
@@ -846,7 +876,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v25</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v26</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1059,9 +1089,10 @@
       <div class="card">
         <div class="card-title">
           <span>🚜 Statystyki pojazdów (kliknij aby zobaczyć)</span>
+          <button type="button" class="btn btn-blue btn-sm" style="width:auto;" onclick="openChartsModal('all')">📊 Wykresy i eksport</button>
         </div>
         <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
-          Dotknij dowolny pojazd, aby zobaczyć szczegółowe zużycie ON, licznik, średnie spalanie oraz listę tankowań.
+          Dotknij dowolny pojazd, aby zobaczyć szczegóły, albo otwórz zbiorcze wykresy i wyeksportuj statystyki do pliku.
         </p>
         <div id="vehicleStatsList"></div>
       </div>
@@ -1075,6 +1106,20 @@
           Indywidualne limity paliwa wyliczane na podstawie wpłat do dostaw oraz pobranego ON.
         </p>
         <div id="settlementsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>💾 Kopia zapasowa danych (Backup JSON)</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
+          Zapisz pełną kopię zapasową (operacje, flota, zdjęcia, serwis, limity) do pliku <strong>.json</strong> lub przywróć ją na tym urządzeniu.
+        </p>
+        <div class="backup-row">
+          <button type="button" class="btn btn-green" onclick="exportBackupJson()">⬇️ Pobierz kopię (.json)</button>
+          <button type="button" class="btn btn-secondary" onclick="triggerImportBackupJson()">⬆️ Wczytaj kopię (.json)</button>
+        </div>
+        <input type="file" id="backupJsonInput" accept="application/json,.json" class="hidden" onchange="importBackupJson(event)" />
       </div>
     </section>
 
@@ -1245,6 +1290,34 @@
     </div>
   </div>
 
+  <!-- Modal: Interactive Charts & Statistics Export -->
+  <div class="modal-backdrop" id="chartsModal">
+    <div class="modal-box" style="max-width:540px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <h3 class="card-title" style="margin:0;" id="chartsModalTitle">📊 Wykresy i statystyki ON</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('chartsModal')">✕</button>
+      </div>
+
+      <div class="stats-toolbar">
+        <select id="chartScopeSelect" style="flex:1; min-width:160px; padding:8px 10px; font-size:13px;" onchange="redrawChartsModal()"></select>
+        <button type="button" class="btn btn-green btn-sm" onclick="exportChartPng()">🖼️ Wykres PNG</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="exportStatsHtmlReport()">🌐 Raport HTML</button>
+      </div>
+
+      <div class="chart-canvas-wrap">
+        <canvas id="vehicleChartCanvas" width="520" height="270"></canvas>
+      </div>
+
+      <div class="chart-canvas-wrap">
+        <canvas id="usersChartCanvas" width="520" height="220"></canvas>
+      </div>
+
+      <div id="chartsSummaryText" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
+
+      <button type="button" class="btn btn-primary" onclick="closeModal('chartsModal')">Zamknij wykresy</button>
+    </div>
+  </div>
+
   <!-- Modal: Easter Egg Snupeusz Studio -->
   <div class="modal-backdrop" id="snupeuszModal">
     <div class="modal-box" style="text-align:center; border-color: var(--accent);">
@@ -1258,7 +1331,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v25 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v26 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1270,7 +1343,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v25",
+        name: "Tankowania2500 v26",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -1300,7 +1373,7 @@
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v25';
+    const STORAGE_KEY = 'zbiornik_on_2500_v26';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -2491,6 +2564,10 @@
         : `<div style="color:var(--text-muted); font-size:12px;">Ten pojazd nie był jeszcze tankowany.</div>`;
 
       document.getElementById('vehStatsModalBody').innerHTML = `
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button type="button" class="btn btn-blue btn-sm" style="flex:1;" onclick="closeModal('vehicleStatsModal'); openChartsModal('${veh.id}');">📊 Otwórz wykres pojazdu</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="closeModal('vehicleStatsModal'); filterHistoryByVehicle('${veh.id}');">📋 Pokaż w historii</button>
+        </div>
         ${photoBanner}
         <div class="settlement-grid" style="margin-bottom:12px;">
           <div>
@@ -2839,6 +2916,287 @@
 
     function openSnupeuszModal() {
       document.getElementById('snupeuszModal').classList.add('open');
+    }
+
+    // =========================================================
+    // 12. JSON Backup & Restore + Interactive Charts Export
+    // =========================================================
+    function exportBackupJson() {
+      const payload = {
+        app: 'Tankowania2500',
+        version: 'v26',
+        exportedAt: new Date().toISOString(),
+        tankCapacity: TANK_CAPACITY,
+        users: USERS,
+        vehicles: state.vehicles,
+        operations: state.operations,
+        serviceLogs: state.serviceLogs
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Kopia_Tankowania2500_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Pobrano pełną kopię zapasową (.json)');
+    }
+
+    function triggerImportBackupJson() {
+      document.getElementById('backupJsonInput').click();
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const ops = Array.isArray(parsed.operations) ? parsed.operations : (Array.isArray(parsed.operacje) ? parsed.operacje : null);
+          if (!ops) {
+            return showToast('Nieprawidłowy plik kopii zapasowej (brak operacji).');
+          }
+
+          if (!confirm(`Wczytać kopię z pliku (${ops.length} operacji)? Nadpisze to aktualne dane lokalne i zsynchronizuje z chmurą.`)) {
+            return;
+          }
+
+          state.vehicles = normalizeVehiclesList(parsed.vehicles || parsed.pojazdy || state.vehicles);
+          state.operations = ops.map((o, i) => normalizeOperation(o.id || ('op_imp_' + Date.now() + '_' + i), o)).sort((a, b) => b.timestamp - a.timestamp);
+          state.serviceLogs = Array.isArray(parsed.serviceLogs) ? parsed.serviceLogs : (Array.isArray(parsed.serwis) ? parsed.serwis : state.serviceLogs);
+
+          saveLocalCache();
+          renderAll();
+          await forcePushAllToCloud(true);
+          showToast(`Przywrócono ${state.operations.length} operacji z kopii JSON!`);
+        } catch (err) {
+          showToast('Błąd odczytu pliku JSON: ' + err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function filterHistoryByVehicle(vehId) {
+      switchTab('history');
+      const sel = document.getElementById('filterVehicle');
+      if (sel) {
+        sel.value = vehId;
+        renderHistory();
+      }
+    }
+
+    function openChartsModal(scope = 'all') {
+      const sel = document.getElementById('chartScopeSelect');
+      sel.innerHTML = `<option value="all">Wszystkie pojazdy (porównanie)</option>` +
+        state.vehicles.map(v => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('');
+      sel.value = state.vehicles.some(v => v.id === scope) ? scope : 'all';
+      document.getElementById('chartsModal').classList.add('open');
+      redrawChartsModal();
+    }
+
+    function redrawChartsModal() {
+      const scope = document.getElementById('chartScopeSelect').value || 'all';
+      drawVehicleChart(scope);
+      drawUsersChart();
+    }
+
+    function drawVehicleChart(scope) {
+      const canvas = document.getElementById('vehicleChartCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 14px sans-serif';
+
+      if (scope === 'all') {
+        ctx.fillText('Zużycie ON wg pojazdów / maszyn (Litry)', 14, 24);
+        const items = state.vehicles.map(v => ({
+          label: v.name,
+          liters: getVehicleStats(v).totalLiters
+        })).sort((a, b) => b.liters - a.liters);
+
+        const maxVal = Math.max(10, ...items.map(i => i.liters));
+        const plotTop = 38;
+        const plotBottom = H - 56;
+        const plotH = Math.max(40, plotBottom - plotTop);
+        const colW = Math.max(24, Math.min(54, (W - 40) / Math.max(1, items.length) - 8));
+        const startX = 28;
+
+        // Grid lines
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const y = plotTop + (plotH / 4) * g;
+          ctx.beginPath();
+          ctx.moveTo(22, y);
+          ctx.lineTo(W - 12, y);
+          ctx.stroke();
+        }
+
+        items.forEach((it, idx) => {
+          const x = startX + idx * (colW + 8);
+          const barH = (it.liters / maxVal) * plotH;
+          const y = plotBottom - barH;
+
+          const grad = ctx.createLinearGradient(0, y, 0, plotBottom);
+          grad.addColorStop(0, '#fbbf24');
+          grad.addColorStop(1, '#b45309');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y, colW, barH);
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(it.liters > 0 ? it.liters.toFixed(0) : '0', x + colW / 2, Math.max(plotTop + 10, y - 4));
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px sans-serif';
+          const shortName = it.label.length > 9 ? it.label.slice(0, 8) + '…' : it.label;
+          ctx.fillText(shortName, x + colW / 2, plotBottom + 14);
+        });
+        ctx.textAlign = 'left';
+      } else {
+        const veh = state.vehicles.find(v => v.id === scope);
+        const st = veh ? getVehicleStats(veh) : null;
+        const refuels = st ? [...st.refuels].reverse().slice(-12) : [];
+
+        ctx.fillText(`Ostatnie tankowania: ${veh ? veh.name : scope} (Litry)`, 14, 24);
+        if (!refuels.length) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '13px sans-serif';
+          ctx.fillText('Brak zapisanych tankowań dla tego pojazdu.', 14, 120);
+          return;
+        }
+
+        const maxVal = Math.max(10, ...refuels.map(r => Number(r.liters || 0)));
+        const plotTop = 42;
+        const plotBottom = H - 48;
+        const plotH = Math.max(40, plotBottom - plotTop);
+        const colW = Math.max(22, Math.min(44, (W - 50) / refuels.length - 10));
+
+        refuels.forEach((op, idx) => {
+          const val = Number(op.liters || 0);
+          const x = 32 + idx * (colW + 10);
+          const barH = (val / maxVal) * plotH;
+          const y = plotBottom - barH;
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(x, y, colW, barH);
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(val.toFixed(0) + 'L', x + colW / 2, Math.max(plotTop + 10, y - 4));
+
+          const d = new Date(op.timestamp).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(d, x + colW / 2, plotBottom + 14);
+        });
+        ctx.textAlign = 'left';
+      }
+    }
+
+    function drawUsersChart() {
+      const canvas = document.getElementById('usersChartCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, W, H);
+
+      const balances = calculateUserBalances();
+      const rows = USERS.map(u => ({
+        user: u,
+        used: balances[u].usedLiters,
+        rem: balances[u].remainingLiters
+      }));
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('Pobrane ON vs pozostały limit wg osób (Litry)', 14, 22);
+
+      const maxVal = Math.max(20, ...rows.map(r => Math.max(r.used, Math.abs(r.rem))));
+      const rowH = 26;
+      const startY = 36;
+      const barAreaW = W - 185;
+
+      rows.forEach((r, idx) => {
+        const y = startY + idx * (rowH + 6);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(r.user, 14, y + 16);
+
+        const usedW = Math.max(2, (r.used / maxVal) * barAreaW);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(82, y + 3, usedW, 16);
+
+        ctx.fillStyle = r.rem < 0 ? '#ef4444' : '#10b981';
+        ctx.font = 'bold 11px sans-serif';
+        const remTxt = `${r.used.toFixed(0)}L pobrane (${r.rem >= 0 ? '+' : ''}${r.rem.toFixed(0)}L)`;
+        ctx.fillText(remTxt, 88 + usedW, y + 15);
+      });
+
+      const tankStats = calculateTankStats();
+      document.getElementById('chartsSummaryText').innerHTML =
+        `Zbiornik: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> • Łącznie pobrano: <strong>${tankStats.refueled.toFixed(1)} L</strong> • Śr. cena: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong>`;
+    }
+
+    function exportChartPng() {
+      const c1 = document.getElementById('vehicleChartCanvas');
+      const c2 = document.getElementById('usersChartCanvas');
+      if (!c1 || !c2) return;
+
+      const merged = document.createElement('canvas');
+      merged.width = Math.max(c1.width, c2.width);
+      merged.height = c1.height + c2.height + 16;
+      const ctx = merged.getContext('2d');
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, merged.width, merged.height);
+      ctx.drawImage(c1, 0, 0);
+      ctx.drawImage(c2, 0, c1.height + 16);
+
+      const link = document.createElement('a');
+      link.download = `Wykresy_Tankowania2500_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = merged.toDataURL('image/png');
+      link.click();
+      showToast('Wyeksportowano wykresy jako obraz PNG!');
+    }
+
+    function exportStatsHtmlReport() {
+      const tankStats = calculateTankStats();
+      const balances = calculateUserBalances();
+      const vehRows = state.vehicles.map(v => {
+        const st = getVehicleStats(v);
+        const unit = v.type === 'tractor' ? 'mth' : 'km';
+        return `<tr><td>${escapeHtml(v.name)}</td><td>${v.counter || 0} ${unit}</td><td>${st.refuels.length}</td><td><strong>${st.totalLiters.toFixed(1)} L</strong></td><td>~${st.totalCost.toFixed(0)} zł</td></tr>`;
+      }).join('');
+
+      const userRows = USERS.map(u => {
+        const b = balances[u];
+        return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
+      }).join('');
+
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v26</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v26</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Raport_Tankowania2500_${new Date().toISOString().slice(0, 10)}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Wyeksportowano raport statystyk (.html)!');
     }
 
     // Boot
