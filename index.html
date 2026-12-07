@@ -43,7 +43,7 @@
             ON
           </div>
           <div>
-            <div class="flex items-center gap-1.5"><h1 class="text-base font-extrabold tracking-tight leading-none text-white">Zbiornik ON 2500L</h1><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400">v12</span></div>
+            <div class="flex items-center gap-1.5"><h1 class="text-base font-extrabold tracking-tight leading-none text-white">Zbiornik ON 2500L</h1><button type="button" onclick="triggerSnupeuszEasterEgg()" title="v13" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 cursor-pointer">v13</button><span class="text-[9px] font-semibold text-slate-500 tracking-tight hidden sm:inline">• Snupeusz Studio Java</span></div>
             <div class="flex items-center gap-2 mt-1 flex-wrap">
               <span id="cloudBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Łączenie z bazą...
@@ -266,6 +266,11 @@
       <div id="historyList" class="space-y-2"></div>
     </section>
 
+    <div class="mt-6 mb-2 text-center">
+      <button type="button" onclick="triggerSnupeuszEasterEgg()" class="text-[10px] text-slate-600 hover:text-amber-400/80 transition tracking-wide">
+        🐾 Snupeusz Studio • Java Developer Edition
+      </button>
+    </div>
   </main>
 
   <!-- DOLNA NAWIGACJA -->
@@ -527,6 +532,33 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- EASTER EGG: SNUPEUSZ STUDIO JAVA DEVELOPER -->
+  <div id="snupeuszEasterModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeSnupeuszEasterModal()">
+    <div class="bg-slate-900 border-2 border-amber-500/60 rounded-2xl w-full max-w-sm p-5 space-y-3.5 shadow-2xl">
+      <div class="flex justify-between items-start">
+        <div>
+          <div class="text-[10px] font-black uppercase tracking-widest text-amber-400">🐾 Easter Egg • Secret Build</div>
+          <h2 class="text-lg font-black text-white mt-0.5">Snupeusz Studio</h2>
+          <div class="text-xs font-bold text-sky-400 font-mono">Java Developer &amp; Tank Inspector</div>
+        </div>
+        <button onclick="closeSnupeuszEasterModal()" class="text-slate-400 hover:text-white text-xl font-bold leading-none">✕</button>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-emerald-400 space-y-1">
+        <div><span class="text-slate-500">public class</span> <span class="text-amber-300">SnupeuszBean</span> {</div>
+        <div class="pl-3"><span class="text-sky-400">String</span> role = <span class="text-orange-300">"Java Developer"</span>;</div>
+        <div class="pl-3"><span class="text-sky-400">boolean</span> goodBoy = <span class="text-purple-400">true</span>;</div>
+        <div class="pl-3"><span class="text-sky-400">int</span> treats = <span class="text-amber-300">Integer.MAX_VALUE</span>;</div>
+        <div>}</div>
+      </div>
+      <div class="text-xs text-slate-300 leading-relaxed">
+        Zero <code class="text-amber-300">NullPointerException</code> przy misce i zawsze pełny bak.
+      </div>
+      <button onclick="closeSnupeuszEasterModal()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">
+        Wróć do tankowania ⛽
+      </button>
     </div>
   </div>
 
@@ -2180,6 +2212,21 @@
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
+
+    window.triggerSnupeuszEasterEgg = function () {
+      const modal = document.getElementById('snupeuszEasterModal');
+      if (modal) modal.classList.remove('hidden');
+    };
+    window.closeSnupeuszEasterModal = function () {
+      const modal = document.getElementById('snupeuszEasterModal');
+      if (modal) modal.classList.add('hidden');
+    };
+    document.addEventListener('input', function (e) {
+      if (e.target && typeof e.target.value === 'string' && e.target.value.trim().toLowerCase() === 'snupeusz java') {
+        e.target.value = '';
+        window.triggerSnupeuszEasterEgg();
+      }
+    });
 
     initFirebase();
   </script>
