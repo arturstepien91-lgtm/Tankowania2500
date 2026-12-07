@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v26-charts-backup';
+const CACHE_NAME = 'tankowania2500-v27-user-photo-tiles';
 const CORE_ASSETS = [
   './',
   './index.html'
