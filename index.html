@@ -1,1 +1,1199 @@
-PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9InBsIj4KPGhlYWQ+CiAgPG1ldGEgY2hhcnNldD0iVVRGLTgiIC8+CiAgPG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCwgaW5pdGlhbC1zY2FsZT0xLjAsIG1heGltdW0tc2NhbGU9MS4wLCB1c2VyLXNjYWxhYmxlPW5vIiAvPgogIDxtZXRhIG5hbWU9InRoZW1lLWNvbG9yIiBjb250ZW50PSIjMGYxNzJhIiAvPgogIDxtZXRhIG5hbWU9ImFwcGxlLW1vYmlsZS13ZWItYXBwLWNhcGFibGUiIGNvbnRlbnQ9InllcyIgLz4KICA8bWV0YSBuYW1lPSJhcHBsZS1tb2JpbGUtd2ViLWFwcC1zdGF0dXMtYmFyLXN0eWxlIiBjb250ZW50PSJibGFjay10cmFuc2x1Y2VudCIgLz4KICA8bWV0YSBuYW1lPSJhcHBsZS1tb2JpbGUtd2ViLWFwcC10aXRsZSIgY29udGVudD0iWmJpb3JuaWsgT04gMjUwMEwiIC8+CiAgPHRpdGxlPlpiaW9ybmlrIE9OIDI1MDBMIOKAlCBXc3DDs2xuYSBCYXphIFJvZHppbm5hPC90aXRsZT4KICA8c2NyaXB0IHNyYz0iaHR0cHM6Ly9jZG4udGFpbHdpbmRjc3MuY29tIj48L3NjcmlwdD4KICA8c2NyaXB0IHNyYz0iaHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS90ZXNzZXJhY3QuanM1L2Rpc3QvdGVzc2VyYWN0Lm1pbi5qcyI+PC9zY3JpcHQ+CiAgPHN0eWxlPgogICAgYm9keSB7CiAgICAgIGJhY2tncm91bmQtY29sb3I6ICMwZjE3MmE7CiAgICAgIGNvbG9yOiAjZjhmYWZjOwogICAgICBmb250LWZhbWlseTogLWFwcGxlLXN5c3RlbSwgIkJsaW5rTWFjU3lzdGVtRm9udCIsICJTZWdvZSBVSSIsIFJvYm90bywgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZjsKICAgICAgLXdlYmtpdC10YXAtaGlnaGxpZ2h0LWNvbG9yOiB0cmFuc3BhcmVudDsKICAgICAgb3ZlcnNjcm9sbC1iZWhhdmlvci15OiBub25lOwogICAgfQogICAgLnRhYi1hY3RpdmUgewogICAgICBiYWNrZ3JvdW5kLWNvbG9yOiAjZjU5ZTBiOwogICAgICBjb2xvcjogIzBmMTcyYTsKICAgICAgZm9udC13ZWlnaHQ6IDcwMDsKICAgIH0KICAgIC5uby1zY3JvbGxiYXI6Oi13ZWJraXQtc2Nyb2xsYmFyIHsKICAgICAgZGlzcGxheTogbm9uZTsKICAgIH0KICAgIC5uby1zY3JvbGxiYXIgewogICAgICAtbXMtb3ZlcmZsb3ctc3R5bGU6IG5vbmU7CiAgICAgIHNjcm9sbGJhci13aWR0aDogbm9uZTsKICAgIH0KICA8L3N0eWxlPgo8L2hlYWQ+Cg==
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Zbiornik ON 2500L" />
+  <title>Zbiornik ON 2500L — Wspólna Baza Rodzinna</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .tab-active {
+      background-color: #f59e0b;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28 select-none">
+
+  <!-- HEADER & STATUS ZBIORNIKA -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 pt-3 pb-3 shadow-lg">
+    <div class="max-w-lg mx-auto">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">
+            ON
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight leading-none text-white">Zbiornik ON 2500L</h1>
+            <div class="flex items-center gap-2 mt-1 flex-wrap">
+              <span id="cloudBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Łączenie z bazą...
+              </span>
+              <span id="kioskBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">
+                TRYB TERMINALA
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openDeliveryModal()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow">
+            + Dostawa
+          </button>
+          <button onclick="openSettingsModal()" title="Ustawienia" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200">
+            ⚙️
+          </button>
+        </div>
+      </div>
+
+      <!-- WSKAŹNIK POZIOMU ZBIORNIKA -->
+      <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+        <div class="flex justify-between items-end mb-1.5">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Stan w zbiorniku</span>
+            <div class="flex items-baseline gap-1.5">
+              <span id="tankLevelText" class="text-2xl font-black text-amber-400">0.0</span>
+              <span class="text-xs text-slate-400 font-semibold">/ <span id="tankCapText">2500</span> L (<span id="tankPctText">0%</span>)</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Aktualna cena</span>
+            <span id="currentPriceText" class="text-base font-extrabold text-emerald-400">6.10 zł/L</span>
+          </div>
+        </div>
+        <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5">
+          <div id="tankBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div id="lowFuelWarn" class="hidden mt-1.5 text-[11px] font-bold text-rose-400 flex items-center gap-1">
+          ⚠️ Rezerwa poniżej 20% — czas zamówić dostawę paliwa!
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- GŁÓWNA TREŚĆ -->
+  <main class="max-w-lg mx-auto px-4 pt-4">
+
+    <!-- ZAKŁADKA 1: ZATANKUJ -->
+    <section id="tab-refuel" class="space-y-4">
+      <!-- KTO TANKUJE -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+        <div class="flex justify-between items-center mb-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Kto tankuje?</label>
+          <span id="savedProfileHint" class="text-[11px] text-amber-400 font-medium"></span>
+        </div>
+        <div id="userButtons" class="grid grid-cols-2 gap-2 mb-2.5"></div>
+        <div class="flex gap-2">
+          <input id="customUserInput" type="text" placeholder="Inna osoba (wpisz imię)..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <button onclick="addCustomUser()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-amber-400">
+            Wybierz
+          </button>
+        </div>
+      </div>
+
+      <!-- ILE LITRÓW + SKANER OCR -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+        <div class="flex justify-between items-center mb-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Ilość zatankowanych litrów</label>
+          <button onclick="triggerCameraOCR()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-bold shadow">
+            📷 Skanuj licznik
+          </button>
+          <input id="ocrFileInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleOCRImage(event)" />
+        </div>
+
+        <!-- PANEL WYNIKU OCR -->
+        <div id="ocrBox" class="hidden mb-3 bg-slate-950 border border-sky-500/40 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span id="ocrStatus" class="text-xs font-bold text-sky-400">Analizuję zdjęcie licznika...</span>
+            <button onclick="closeOCRBox()" class="text-xs text-slate-400 hover:text-white px-2">✕</button>
+          </div>
+          <div class="flex gap-3 items-center">
+            <img id="ocrPreview" src="" alt="Podgląd licznika" class="w-24 h-16 object-cover rounded-lg border border-slate-700 bg-black" />
+            <div class="flex-1">
+              <div class="text-[11px] text-slate-400 mb-1">Wykryte liczby (kliknij właściwą):</div>
+              <div id="ocrCandidates" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative mb-2.5">
+          <input id="litersInput" type="number" inputmode="decimal" step="0.1" placeholder="0.0" oninput="updateLiveCost()" class="w-full bg-slate-950 border-2 border-slate-700 focus:border-amber-500 rounded-2xl px-4 py-3.5 text-3xl font-black text-white text-center focus:outline-none" />
+          <span class="absolute right-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-slate-500">L</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="addLiters(10)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+10 L</button>
+          <button onclick="addLiters(20)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+20 L</button>
+          <button onclick="addLiters(50)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+50 L</button>
+          <button onclick="addLiters(100)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-extrabold text-slate-200">+100 L</button>
+        </div>
+      </div>
+
+      <!-- POJAZD / MASZYNA -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">3. Pojazd / Maszyna (opcjonalnie)</label>
+        <div id="vehicleButtons" class="flex flex-wrap gap-1.5 mb-2"></div>
+        <input id="vehicleInput" type="text" placeholder="Lub wpisz inny pojazd / notatkę..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+      </div>
+
+      <!-- PODSUMOWANIE I PRZYCISK ZATANKUJ -->
+      <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 shadow-lg">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-xs font-semibold text-slate-400">Wartość tego tankowania:</span>
+          <span id="liveCostText" class="text-2xl font-black text-amber-400">0.00 zł</span>
+        </div>
+        <button onclick="submitRefuel()" class="w-full py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black text-lg tracking-wide shadow-lg shadow-amber-500/20">
+          ⛽ ZATANKUJ I ZAPISZ
+        </button>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 2: ROZLICZENIE -->
+    <section id="tab-settlement" class="hidden space-y-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex justify-between items-center">
+        <div>
+          <div class="text-xs text-slate-400 font-semibold">Suma do rozliczenia (wszyscy)</div>
+          <div id="totalUnpaidText" class="text-xl font-black text-rose-400">0.00 zł</div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-400 font-semibold">Łącznie wypalone</div>
+          <div id="totalUsedLitersText" class="text-xl font-black text-white">0.0 L</div>
+        </div>
+      </div>
+      <div id="settlementList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ZAKŁADKA 3: STATYSTYKI -->
+    <section id="tab-stats" class="hidden space-y-4">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-[11px] uppercase font-bold text-slate-400">Średnie tankowanie</div>
+          <div id="statAvgRefuel" class="text-xl font-black text-white mt-1">0.0 L</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-[11px] uppercase font-bold text-slate-400">Zapas (ile tankowań)</div>
+          <div id="statRemainingCount" class="text-xl font-black text-amber-400 mt-1">~0 razy</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-[11px] uppercase font-bold text-slate-400">Ostatnie 30 dni</div>
+          <div id="statLast30" class="text-xl font-black text-sky-400 mt-1">0.0 L</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-[11px] uppercase font-bold text-slate-400">Średnia cena dostaw</div>
+          <div id="statAvgPrice" class="text-xl font-black text-emerald-400 mt-1">0.00 zł</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">Zużycie według osób</h3>
+        <div id="statsByUser" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">Zużycie według pojazdów / maszyn</h3>
+        <div id="statsByVehicle" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 4: HISTORIA -->
+    <section id="tab-history" class="hidden space-y-3">
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="setHistoryFilter('ALL')" id="filter-ALL" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold whitespace-nowrap">Wszystko</button>
+        <button onclick="setHistoryFilter('REFUEL')" id="filter-REFUEL" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold whitespace-nowrap">Tankowania</button>
+        <button onclick="setHistoryFilter('PAYMENT')" id="filter-PAYMENT" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold whitespace-nowrap">Wpłaty</button>
+        <button onclick="setHistoryFilter('DELIVERY')" id="filter-DELIVERY" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold whitespace-nowrap">Dostawy do zbiornika</button>
+      </div>
+      <div id="historyList" class="space-y-2"></div>
+    </section>
+
+  </main>
+
+  <!-- DOLNA NAWIGACJA -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-2 py-2.5 shadow-2xl">
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1.5">
+      <button onclick="switchTab('refuel')" id="nav-refuel" class="tab-active py-2.5 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5 transition">
+        <span>⛽</span>
+        <span>Zatankuj</span>
+      </button>
+      <button onclick="switchTab('settlement')" id="nav-settlement" class="py-2.5 rounded-xl text-xs text-slate-400 font-semibold flex flex-col items-center justify-center gap-0.5 transition">
+        <span>💰</span>
+        <span>Rozliczenie</span>
+      </button>
+      <button onclick="switchTab('stats')" id="nav-stats" class="py-2.5 rounded-xl text-xs text-slate-400 font-semibold flex flex-col items-center justify-center gap-0.5 transition">
+        <span>📊</span>
+        <span>Statystyki</span>
+      </button>
+      <button onclick="switchTab('history')" id="nav-history" class="py-2.5 rounded-xl text-xs text-slate-400 font-semibold flex flex-col items-center justify-center gap-0.5 transition">
+        <span>📜</span>
+        <span>Historia</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: DOSTAWA DO ZBIORNIKA -->
+  <div id="deliveryModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-black text-white">🚚 Nowa dostawa paliwa ON</h2>
+        <button onclick="closeDeliveryModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-400 mb-1">Ilość wlanych litrów do zbiornika</label>
+        <input id="delLiters" type="number" inputmode="decimal" placeholder="np. 1500" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-xl font-black text-white" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-400 mb-1">Cena za 1 litr brutto (zł/L)</label>
+        <input id="delPrice" type="number" inputmode="decimal" step="0.01" placeholder="np. 6.15" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-xl font-black text-emerald-400" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-400 mb-1">Notatka (np. dostawca, faktura)</label>
+        <input id="delNote" type="text" placeholder="np. Dostawa hurtowa B0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+      </div>
+      <button onclick="submitDelivery()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base">
+        Zapisz dostawę i zaktualizuj cenę
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: WPŁATA / ROZLICZENIE -->
+  <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-black text-white">💵 Wpłata do wspólnej puli</h2>
+        <button onclick="closePaymentModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+      </div>
+      <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+        <div class="text-xs text-slate-400">Osoba wpłacająca:</div>
+        <div id="payUserName" class="text-lg font-black text-amber-400">-</div>
+        <div class="text-xs text-slate-400 mt-1">Aktualnie do dołożenia: <span id="payDueAmount" class="font-bold text-rose-400">0.00 zł</span></div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-400 mb-1">Kwota wpłaty (zł)</label>
+        <input id="payAmountInput" type="number" inputmode="decimal" step="0.01" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-2xl font-black text-emerald-400" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-400 mb-1">Forma / opis wpłaty</label>
+        <input id="payNoteInput" type="text" placeholder="np. BLIK / Gotówka" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+      </div>
+      <button onclick="submitPayment()" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base">
+        Zatwierdź wpłatę
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: USTAWIENIA, TRYB TERMINALA I BAZA -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-black text-white">⚙️ Ustawienia aplikacji</h2>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+      </div>
+
+      <!-- STATUS FIREBASE -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
+        <div class="text-sm font-bold text-white">Status synchronizacji Firebase</div>
+        <div id="firebaseDiagText" class="text-xs text-slate-400">Sprawdzanie konfiguracji...</div>
+      </div>
+
+      <!-- TRYB TERMINALA -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold text-white">Tryb terminala przy zbiorniku</div>
+          <div class="text-xs text-slate-400">Po każdym zatankowaniu czyści wybór osoby (żeby kolejna nie nabiła na poprzednika) i podtrzymuje ekran.</div>
+        </div>
+        <input id="kioskToggle" type="checkbox" onchange="toggleKioskMode()" class="w-6 h-6 accent-amber-500 rounded cursor-pointer" />
+      </div>
+
+      <!-- POJEMNOŚĆ ZBIORNIKA -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+        <label class="block text-xs font-bold text-slate-400 mb-1">Pojemność całkowita zbiornika (L)</label>
+        <div class="flex gap-2">
+          <input id="capInput" type="number" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+          <button onclick="saveCapacity()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-400">Zapisz</button>
+        </div>
+      </div>
+
+      <!-- KOPIA ZAPASOWA -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+        <div class="text-sm font-bold text-white">Kopia zapasowa pliku JSON</div>
+        <button onclick="exportJSON()" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
+          💾 Pobierz kopię zapasową (JSON)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST POWIADOMIENIE -->
+  <div id="toast" class="hidden fixed top-20 inset-x-4 z-50 max-w-md mx-auto bg-emerald-600 text-white font-bold text-sm px-4 py-3.5 rounded-2xl shadow-2xl text-center"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      doc,
+      collection,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // WKLEJ PONIŻEJ SWOJE KLUCZE Z FIREBASE CONSOLE (Ustawienia projektu -> Web)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "WKLEJ_TUTAJ_API_KEY",
+      authDomain: "WKLEJ_TUTAJ_AUTH_DOMAIN",
+      projectId: "WKLEJ_TUTAJ_PROJECT_ID",
+      storageBucket: "WKLEJ_TUTAJ_STORAGE_BUCKET",
+      messagingSenderId: "WKLEJ_TUTAJ_MESSAGING_SENDER_ID",
+      appId: "WKLEJ_TUTAJ_APP_ID"
+    };
+    // =========================================================================
+
+    const STORAGE_KEY = 'zbiornik_on_2500_v4';
+    const PROFILE_KEY = 'zbiornik_on_profile_v4';
+    const KIOSK_KEY = 'zbiornik_on_kiosk_v4';
+
+    const DEFAULT_USERS = ['Artek', 'Tata', 'Siostra', 'Paulina'];
+    const DEFAULT_VEHICLES = ['Kia Sorento', 'Panda', 'Zetor', 'JCB Fastrac', 'Kanister'];
+
+    let state = {
+      capacity: 2500,
+      currentPrice: 6.10,
+      users: [...DEFAULT_USERS],
+      transactions: []
+    };
+
+    let selectedUser = null;
+    let selectedVehicle = '';
+    let historyFilter = 'ALL';
+    let paymentTargetUser = null;
+    let wakeLock = null;
+
+    let db = null;
+    let firebaseReady = false;
+    let pendingWritesCount = 0;
+
+    function isConfigFilled() {
+      return (
+        firebaseConfig.apiKey &&
+        !firebaseConfig.apiKey.startsWith('WKLEJ_TUTAJ') &&
+        firebaseConfig.projectId &&
+        !firebaseConfig.projectId.startsWith('WKLEJ_TUTAJ')
+      );
+    }
+
+    function updateConnectionBadge() {
+      const badge = document.getElementById('cloudBadge');
+      const diag = document.getElementById('firebaseDiagText');
+      const online = navigator.onLine;
+
+      if (!firebaseReady) {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Brak kluczy Firebase (tylko lokalnie)';
+        if (diag) diag.textContent = 'Wklej swoje klucze firebaseConfig w pliku index.html, aby włączyć wspólną synchronizację.';
+        return;
+      }
+
+      if (!online) {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Offline — zapisano lokalnie (czeka na sieć)';
+      } else if (pendingWritesCount > 0) {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping"></span> Wysyłanie do chmury...';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Chmura Firebase połączona';
+      }
+
+      if (diag) {
+        diag.textContent = `Połączono z projektem: ${firebaseConfig.projectId} (pamięć offline aktywna).`;
+      }
+    }
+
+    window.addEventListener('online', updateConnectionBadge);
+    window.addEventListener('offline', updateConnectionBadge);
+
+    function loadLocalFallback() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        } catch (e) {}
+      }
+    }
+
+    function saveLocalBackup() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    async function initFirebase() {
+      loadLocalFallback();
+
+      const isKiosk = localStorage.getItem(KIOSK_KEY) === '1';
+      document.getElementById('kioskToggle').checked = isKiosk;
+      updateKioskUI(isKiosk);
+
+      if (!isKiosk) {
+        const savedUser = localStorage.getItem(PROFILE_KEY);
+        if (savedUser) selectedUser = savedUser;
+      }
+
+      if (!isConfigFilled()) {
+        updateConnectionBadge();
+        renderAll();
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = initializeFirestore(app, {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager()
+          })
+        });
+        firebaseReady = true;
+        updateConnectionBadge();
+
+        // Nasłuch ustawień głównych zbiornika (pojemność, cena, lista osób)
+        const metaRef = doc(db, 'zbiornik_2500', 'ustawienia');
+        onSnapshot(metaRef, { includeMetadataChanges: true }, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.capacity) state.capacity = Number(data.capacity);
+            if (data.currentPrice) state.currentPrice = Number(data.currentPrice);
+            if (Array.isArray(data.users) && data.users.length > 0) {
+              state.users = data.users;
+            }
+            saveLocalBackup();
+            renderAll();
+          } else if (!snap.metadata.fromCache) {
+            setDoc(metaRef, {
+              capacity: state.capacity,
+              currentPrice: state.currentPrice,
+              users: state.users
+            });
+          }
+        });
+
+        // Nasłuch wszystkich operacji (tankowania, dostawy, wpłaty)
+        const txCol = collection(db, 'zbiornik_2500_operacje');
+        const q = query(txCol, orderBy('timestamp', 'desc'));
+        onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+          let pending = 0;
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            const d = docSnap.data();
+            const isPending = docSnap.metadata.hasPendingWrites;
+            if (isPending) pending++;
+            items.push({
+              ...d,
+              id: docSnap.id,
+              _pending: isPending
+            });
+          });
+          pendingWritesCount = pending;
+          state.transactions = items;
+          saveLocalBackup();
+          updateConnectionBadge();
+          renderAll();
+        });
+      } catch (err) {
+        console.error('Błąd inicjalizacji Firebase:', err);
+        firebaseReady = false;
+        updateConnectionBadge();
+        renderAll();
+      }
+    }
+
+    async function syncMetaToCloud() {
+      saveLocalBackup();
+      if (!firebaseReady || !db) return;
+      try {
+        await setDoc(doc(db, 'zbiornik_2500', 'ustawienia'), {
+          capacity: state.capacity,
+          currentPrice: state.currentPrice,
+          users: state.users
+        }, { merge: true });
+      } catch (e) {
+        console.warn('Zapisano ustawienia w kolejce offline:', e);
+      }
+    }
+
+    async function saveTransactionToCloud(tx) {
+      state.transactions.unshift({ ...tx, _pending: firebaseReady });
+      saveLocalBackup();
+      renderAll();
+
+      if (!firebaseReady || !db) return;
+      try {
+        const cleanTx = { ...tx };
+        delete cleanTx._pending;
+        await setDoc(doc(db, 'zbiornik_2500_operacje', tx.id), cleanTx);
+      } catch (e) {
+        console.warn('Wpis oczekuje w kolejce offline:', e);
+      }
+    }
+
+    async function removeTransactionFromCloud(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveLocalBackup();
+      renderAll();
+
+      if (!firebaseReady || !db) return;
+      try {
+        await deleteDoc(doc(db, 'zbiornik_2500_operacje', id));
+      } catch (e) {
+        console.warn('Usunięcie oczekuje w kolejce offline:', e);
+      }
+    }
+
+    function updateKioskUI(isKiosk) {
+      const badge = document.getElementById('kioskBadge');
+      const hint = document.getElementById('savedProfileHint');
+      if (isKiosk) {
+        badge.classList.remove('hidden');
+        hint.textContent = 'Terminal: wybierz osobę przed tankowaniem';
+        requestWakeLock();
+      } else {
+        badge.classList.add('hidden');
+        hint.textContent = selectedUser ? `Domyślnie: ${selectedUser}` : 'Kliknij swoje imię';
+      }
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+
+    window.toggleKioskMode = function () {
+      const isKiosk = document.getElementById('kioskToggle').checked;
+      localStorage.setItem(KIOSK_KEY, isKiosk ? '1' : '0');
+      if (isKiosk) {
+        selectedUser = null;
+      } else {
+        const savedUser = localStorage.getItem(PROFILE_KEY);
+        if (savedUser) selectedUser = savedUser;
+      }
+      updateKioskUI(isKiosk);
+      renderUsers();
+      showToast(isKiosk ? 'Włączono tryb terminala przy zbiorniku' : 'Wyłączono tryb terminala');
+    };
+
+    function computeMetrics() {
+      let tankLiters = 0;
+      let totalUsedLiters = 0;
+      const userStats = {};
+
+      state.users.forEach(u => {
+        userStats[u] = { liters: 0, cost: 0, paid: 0, count: 0 };
+      });
+
+      const sorted = [...state.transactions].sort((a, b) => a.timestamp - b.timestamp);
+
+      sorted.forEach(tx => {
+        if (tx.type === 'DELIVERY') {
+          tankLiters += Number(tx.liters) || 0;
+        } else if (tx.type === 'REFUEL') {
+          const l = Number(tx.liters) || 0;
+          const c = Number(tx.totalCost) || 0;
+          tankLiters -= l;
+          totalUsedLiters += l;
+          if (!userStats[tx.user]) {
+            userStats[tx.user] = { liters: 0, cost: 0, paid: 0, count: 0 };
+          }
+          userStats[tx.user].liters += l;
+          userStats[tx.user].cost += c;
+          userStats[tx.user].count += 1;
+        } else if (tx.type === 'PAYMENT') {
+          const p = Number(tx.totalCost) || 0;
+          if (!userStats[tx.user]) {
+            userStats[tx.user] = { liters: 0, cost: 0, paid: 0, count: 0 };
+          }
+          userStats[tx.user].paid += p;
+        }
+      });
+
+      return {
+        tankLiters: Math.max(0, tankLiters),
+        totalUsedLiters,
+        userStats
+      };
+    }
+
+    function renderAll() {
+      const { tankLiters, totalUsedLiters, userStats } = computeMetrics();
+      const pct = Math.min(100, Math.max(0, (tankLiters / state.capacity) * 100));
+
+      document.getElementById('tankLevelText').textContent = tankLiters.toFixed(1);
+      document.getElementById('tankCapText').textContent = state.capacity;
+      document.getElementById('tankPctText').textContent = `${pct.toFixed(0)}%`;
+      document.getElementById('currentPriceText').textContent = `${state.currentPrice.toFixed(2)} zł/L`;
+
+      const bar = document.getElementById('tankBar');
+      bar.style.width = `${pct}%`;
+      if (pct < 20) {
+        bar.className = 'h-full rounded-full bg-rose-500 transition-all duration-500';
+        document.getElementById('lowFuelWarn').classList.remove('hidden');
+      } else {
+        bar.className = 'h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-500';
+        document.getElementById('lowFuelWarn').classList.add('hidden');
+      }
+
+      renderUsers();
+      renderVehicles();
+      window.updateLiveCost();
+      renderSettlement(userStats, totalUsedLiters);
+      renderStats(userStats, totalUsedLiters, tankLiters);
+      renderHistory();
+    }
+
+    function renderUsers() {
+      const container = document.getElementById('userButtons');
+      container.innerHTML = '';
+      state.users.forEach(u => {
+        const active = selectedUser === u;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectUser(u);
+        btn.className = active
+          ? 'py-3 px-3 rounded-xl bg-amber-500 text-slate-950 font-black text-sm shadow-md transition flex items-center justify-center gap-1.5'
+          : 'py-3 px-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-600 text-slate-200 font-bold text-sm transition';
+        btn.innerHTML = active ? `<span>✓</span><span>${u}</span>` : u;
+        container.appendChild(btn);
+      });
+    }
+
+    function selectUser(name) {
+      selectedUser = name;
+      const isKiosk = localStorage.getItem(KIOSK_KEY) === '1';
+      if (!isKiosk) {
+        localStorage.setItem(PROFILE_KEY, name);
+      }
+      updateKioskUI(isKiosk);
+      renderUsers();
+    }
+
+    window.addCustomUser = async function () {
+      const inp = document.getElementById('customUserInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.users.includes(val)) {
+        state.users.push(val);
+        await syncMetaToCloud();
+      }
+      inp.value = '';
+      selectUser(val);
+    };
+
+    function renderVehicles() {
+      const container = document.getElementById('vehicleButtons');
+      container.innerHTML = '';
+      DEFAULT_VEHICLES.forEach(v => {
+        const active = selectedVehicle === v;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectedVehicle = active ? '' : v;
+          document.getElementById('vehicleInput').value = selectedVehicle;
+          renderVehicles();
+        };
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs'
+          : 'px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 font-semibold text-xs';
+        btn.textContent = v;
+        container.appendChild(btn);
+      });
+    }
+
+    window.addLiters = function (amount) {
+      const inp = document.getElementById('litersInput');
+      const cur = parseFloat(inp.value) || 0;
+      inp.value = (cur + amount).toFixed(1).replace(/\.0$/, '');
+      window.updateLiveCost();
+    };
+
+    window.updateLiveCost = function () {
+      const liters = parseFloat(document.getElementById('litersInput').value) || 0;
+      const cost = liters * state.currentPrice;
+      document.getElementById('liveCostText').textContent = `${cost.toFixed(2)} zł`;
+    };
+
+    window.submitRefuel = async function () {
+      if (!selectedUser) {
+        showToast('Wybierz najpierw, kto tankuje!', true);
+        return;
+      }
+      const liters = parseFloat(document.getElementById('litersInput').value);
+      if (!liters || liters <= 0) {
+        showToast('Wpisz lub zeskanuj ilość litrów!', true);
+        return;
+      }
+      const vehicle = document.getElementById('vehicleInput').value.trim();
+      const totalCost = +(liters * state.currentPrice).toFixed(2);
+      const who = selectedUser;
+
+      const tx = {
+        id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type: 'REFUEL',
+        user: who,
+        liters: +liters.toFixed(2),
+        pricePerLiter: state.currentPrice,
+        totalCost,
+        vehicle,
+        note: '',
+        timestamp: Date.now()
+      };
+
+      document.getElementById('litersInput').value = '';
+      document.getElementById('vehicleInput').value = '';
+      selectedVehicle = '';
+      window.closeOCRBox();
+
+      const isKiosk = localStorage.getItem(KIOSK_KEY) === '1';
+      if (isKiosk) {
+        selectedUser = null;
+      }
+
+      await saveTransactionToCloud(tx);
+      showToast(`✅ Zapisano ${liters.toFixed(1)} L (${totalCost.toFixed(2)} zł) dla: ${who}`);
+    };
+
+    // --- SKANER LICZNIKA OCR ---
+    window.triggerCameraOCR = function () {
+      document.getElementById('ocrFileInput').click();
+    };
+
+    window.handleOCRImage = async function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const box = document.getElementById('ocrBox');
+      const status = document.getElementById('ocrStatus');
+      const preview = document.getElementById('ocrPreview');
+      const candidatesBox = document.getElementById('ocrCandidates');
+
+      box.classList.remove('hidden');
+      status.textContent = 'Przetwarzam obraz i odczytuję cyfry...';
+      candidatesBox.innerHTML = '';
+
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        const img = new Image();
+        img.onload = async function () {
+          const canvas = document.createElement('canvas');
+          const maxW = 900;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const contrast = ((gray - 128) * 1.6) + 128;
+            const val = Math.max(0, Math.min(255, contrast));
+            d[i] = d[i + 1] = d[i + 2] = val;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          const processedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+          preview.src = processedDataUrl;
+
+          try {
+            if (typeof Tesseract === 'undefined') {
+              status.textContent = 'Brak biblioteki OCR offline — wpisz liczbę ręcznie.';
+              return;
+            }
+            const result = await Tesseract.recognize(processedDataUrl, 'eng', {
+              tessedit_char_whitelist: '0123456789.,'
+            });
+            const rawText = result.data.text || '';
+            const matches = rawText.replace(/,/g, '.').match(/\d+(\.\d+)?/g) || [];
+            const uniqueNums = [...new Set(matches)]
+              .map(n => parseFloat(n))
+              .filter(n => !isNaN(n) && n > 0 && n <= 2500);
+
+            if (uniqueNums.length > 0) {
+              status.textContent = `Odczytano! Wstawiono: ${uniqueNums[0]} L`;
+              document.getElementById('litersInput').value = uniqueNums[0];
+              window.updateLiveCost();
+
+              uniqueNums.forEach(num => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-black';
+                btn.textContent = `${num} L`;
+                btn.onclick = () => {
+                  document.getElementById('litersInput').value = num;
+                  window.updateLiveCost();
+                };
+                candidatesBox.appendChild(btn);
+              });
+            } else {
+              status.textContent = 'Nie wykryto wyraźnych cyfr — zrób zbliżenie na licznik lub wpisz ręcznie.';
+            }
+          } catch (err) {
+            status.textContent = 'Błąd odczytu zdjęcia — wpisz wartość ręcznie.';
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    };
+
+    window.closeOCRBox = function () {
+      document.getElementById('ocrBox').classList.add('hidden');
+    };
+
+    // --- ROZLICZENIA ---
+    function renderSettlement(userStats, totalUsedLiters) {
+      const container = document.getElementById('settlementList');
+      container.innerHTML = '';
+      let totalDueAll = 0;
+
+      Object.entries(userStats).forEach(([user, st]) => {
+        const due = Math.max(0, st.cost - st.paid);
+        totalDueAll += due;
+        const isMe = selectedUser === user;
+
+        const card = document.createElement('div');
+        card.className = isMe
+          ? 'bg-slate-900 border-2 border-amber-500/70 rounded-2xl p-4 space-y-3'
+          : 'bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3';
+
+        card.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-base font-black text-white">${user}</span>
+                ${isMe ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">TWÓJ PROFIL</span>' : ''}
+              </div>
+              <div class="text-xs text-slate-400 mt-0.5">Wypalone: <strong class="text-slate-200">${st.liters.toFixed(1)} L</strong> (${st.count} tank.)</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-400">Do dołożenia:</div>
+              <div class="text-lg font-black ${due > 0.01 ? 'text-rose-400' : 'text-emerald-400'}">${due.toFixed(2)} zł</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs bg-slate-950 rounded-xl p-2.5 border border-slate-800/80">
+            <div>Koszt łączny: <strong class="text-slate-200">${st.cost.toFixed(2)} zł</strong></div>
+            <div class="text-right">Wpłacono: <strong class="text-emerald-400">${st.paid.toFixed(2)} zł</strong></div>
+          </div>
+          <button onclick="openPaymentModal('${user}', ${due.toFixed(2)})" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-400 text-xs font-extrabold">
+            💵 Rozlicz / Dodaj wpłatę (${user})
+          </button>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('totalUnpaidText').textContent = `${totalDueAll.toFixed(2)} zł`;
+      document.getElementById('totalUsedLitersText').textContent = `${totalUsedLiters.toFixed(1)} L`;
+    }
+
+    window.openPaymentModal = function (user, due) {
+      paymentTargetUser = user;
+      document.getElementById('payUserName').textContent = user;
+      document.getElementById('payDueAmount').textContent = `${Number(due).toFixed(2)} zł`;
+      document.getElementById('payAmountInput').value = Number(due) > 0 ? Number(due).toFixed(2) : '';
+      document.getElementById('payNoteInput').value = '';
+      document.getElementById('paymentModal').classList.remove('hidden');
+    };
+
+    window.closePaymentModal = function () {
+      document.getElementById('paymentModal').classList.add('hidden');
+    };
+
+    window.submitPayment = async function () {
+      const amount = parseFloat(document.getElementById('payAmountInput').value);
+      if (!amount || amount <= 0) {
+        showToast('Wpisz poprawną kwotę wpłaty!', true);
+        return;
+      }
+      const note = document.getElementById('payNoteInput').value.trim() || 'Wpłata do puli';
+
+      const tx = {
+        id: 'pay-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type: 'PAYMENT',
+        user: paymentTargetUser,
+        liters: 0,
+        pricePerLiter: 0,
+        totalCost: +amount.toFixed(2),
+        vehicle: '',
+        note,
+        timestamp: Date.now()
+      };
+
+      window.closePaymentModal();
+      await saveTransactionToCloud(tx);
+      showToast(`💵 Zaksięgowano wpłatę ${amount.toFixed(2)} zł od: ${paymentTargetUser}`);
+    };
+
+    // --- DOSTAWA DO ZBIORNIKA ---
+    window.openDeliveryModal = function () {
+      document.getElementById('delLiters').value = '';
+      document.getElementById('delPrice').value = state.currentPrice.toFixed(2);
+      document.getElementById('delNote').value = '';
+      document.getElementById('deliveryModal').classList.remove('hidden');
+    };
+
+    window.closeDeliveryModal = function () {
+      document.getElementById('deliveryModal').classList.add('hidden');
+    };
+
+    window.submitDelivery = async function () {
+      const liters = parseFloat(document.getElementById('delLiters').value);
+      const price = parseFloat(document.getElementById('delPrice').value);
+      if (!liters || liters <= 0 || !price || price <= 0) {
+        showToast('Podaj ilość litrów i cenę za litr!', true);
+        return;
+      }
+      const note = document.getElementById('delNote').value.trim() || 'Dostawa paliwa ON';
+      state.currentPrice = +price.toFixed(2);
+
+      const tx = {
+        id: 'del-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type: 'DELIVERY',
+        user: 'Dostawa',
+        liters: +liters.toFixed(1),
+        pricePerLiter: state.currentPrice,
+        totalCost: +(liters * state.currentPrice).toFixed(2),
+        vehicle: '',
+        note,
+        timestamp: Date.now()
+      };
+
+      window.closeDeliveryModal();
+      await syncMetaToCloud();
+      await saveTransactionToCloud(tx);
+      showToast(`🚚 Dolano ${liters} L do zbiornika (cena: ${state.currentPrice.toFixed(2)} zł/L)`);
+    };
+
+    // --- STATYSTYKI ---
+    function renderStats(userStats, totalUsedLiters, tankLiters) {
+      const refuels = state.transactions.filter(t => t.type === 'REFUEL');
+      const deliveries = state.transactions.filter(t => t.type === 'DELIVERY');
+
+      const avgRefuel = refuels.length ? (totalUsedLiters / refuels.length) : 0;
+      const remCount = avgRefuel > 0 ? Math.floor(tankLiters / avgRefuel) : 0;
+
+      const thirtyDaysAgo = Date.now() - 30 * 86400000;
+      const last30Liters = refuels
+        .filter(t => t.timestamp >= thirtyDaysAgo)
+        .reduce((acc, t) => acc + (Number(t.liters) || 0), 0);
+
+      const avgPrice = deliveries.length
+        ? deliveries.reduce((acc, d) => acc + (Number(d.pricePerLiter) || 0), 0) / deliveries.length
+        : state.currentPrice;
+
+      document.getElementById('statAvgRefuel').textContent = `${avgRefuel.toFixed(1)} L`;
+      document.getElementById('statRemainingCount').textContent = avgRefuel > 0 ? `~${remCount} razy` : '—';
+      document.getElementById('statLast30').textContent = `${last30Liters.toFixed(1)} L`;
+      document.getElementById('statAvgPrice').textContent = `${avgPrice.toFixed(2)} zł`;
+
+      const userBox = document.getElementById('statsByUser');
+      userBox.innerHTML = '';
+      const sortedUsers = Object.entries(userStats).sort((a, b) => b[1].liters - a[1].liters);
+      sortedUsers.forEach(([u, st]) => {
+        const pct = totalUsedLiters > 0 ? (st.liters / totalUsedLiters) * 100 : 0;
+        userBox.innerHTML += `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-bold text-slate-200">${u}</span>
+              <span class="text-slate-400"><strong class="text-amber-400">${st.liters.toFixed(1)} L</strong> (${pct.toFixed(0)}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+              <div class="h-full bg-amber-500 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      const vehMap = {};
+      refuels.forEach(r => {
+        const v = r.vehicle || 'Nieprzypisane';
+        vehMap[v] = (vehMap[v] || 0) + (Number(r.liters) || 0);
+      });
+      const vehBox = document.getElementById('statsByVehicle');
+      vehBox.innerHTML = '';
+      const sortedVeh = Object.entries(vehMap).sort((a, b) => b[1] - a[1]);
+      if (sortedVeh.length === 0) {
+        vehBox.innerHTML = '<div class="text-xs text-slate-500">Brak danych o tankowaniach pojazdów.</div>';
+      } else {
+        sortedVeh.forEach(([v, lit]) => {
+          const pct = totalUsedLiters > 0 ? (lit / totalUsedLiters) * 100 : 0;
+          vehBox.innerHTML += `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-bold text-slate-200">${v}</span>
+                <span class="text-slate-400"><strong class="text-sky-400">${lit.toFixed(1)} L</strong> (${pct.toFixed(0)}%)</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+                <div class="h-full bg-sky-500 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        });
+      }
+    }
+
+    // --- HISTORIA ---
+    window.setHistoryFilter = function (f) {
+      historyFilter = f;
+      ['ALL', 'REFUEL', 'PAYMENT', 'DELIVERY'].forEach(key => {
+        const btn = document.getElementById('filter-' + key);
+        btn.className = key === f
+          ? 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold whitespace-nowrap'
+          : 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold whitespace-nowrap';
+      });
+      renderHistory();
+    };
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      container.innerHTML = '';
+      const list = state.transactions.filter(t => historyFilter === 'ALL' || t.type === historyFilter);
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="text-center text-xs text-slate-500 py-8">Brak wpisów w tej kategorii.</div>';
+        return;
+      }
+
+      list.forEach(tx => {
+        const dateStr = new Date(tx.timestamp).toLocaleString('pl-PL', {
+          day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+
+        let badge = '';
+        let amountHtml = '';
+        let subText = dateStr;
+
+        if (tx.type === 'REFUEL') {
+          badge = `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 text-[10px] font-bold">TANKOWANIE</span>`;
+          amountHtml = `<div class="text-sm font-black text-white">-${tx.liters.toFixed(1)} L</div><div class="text-xs font-bold text-amber-400">${tx.totalCost.toFixed(2)} zł</div>`;
+          if (tx.vehicle) subText += ` • ${tx.vehicle}`;
+        } else if (tx.type === 'PAYMENT') {
+          badge = `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">WPŁATA</span>`;
+          amountHtml = `<div class="text-sm font-black text-emerald-400">+${tx.totalCost.toFixed(2)} zł</div>`;
+          if (tx.note) subText += ` • ${tx.note}`;
+        } else if (tx.type === 'DELIVERY') {
+          badge = `<span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-400 text-[10px] font-bold">DOSTAWA</span>`;
+          amountHtml = `<div class="text-sm font-black text-sky-400">+${tx.liters.toFixed(0)} L</div><div class="text-[11px] text-slate-400">${tx.pricePerLiter.toFixed(2)} zł/L</div>`;
+          if (tx.note) subText += ` • ${tx.note}`;
+        }
+
+        const pendingBadge = tx._pending
+          ? `<span class="px-1.5 py-0.5 rounded bg-slate-700 text-amber-300 text-[9px] font-bold">Lokalnie</span>`
+          : '';
+
+        const item = document.createElement('div');
+        item.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-2';
+        item.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 mb-1 flex-wrap">
+              <span class="font-extrabold text-sm text-white truncate">${tx.user}</span>
+              ${badge}
+              ${pendingBadge}
+            </div>
+            <div class="text-[11px] text-slate-400 truncate">${subText}</div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-right">${amountHtml}</div>
+            <button onclick="deleteTx('${tx.id}')" title="Usuń wpis" class="p-1.5 text-slate-500 hover:text-rose-400 text-xs">🗑️</button>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    window.deleteTx = async function (id) {
+      if (!confirm('Usunąć ten wpis z historii?')) return;
+      await removeTransactionFromCloud(id);
+      showToast('Usunięto wpis');
+    };
+
+    // --- NAWIGACJA ZAKŁADEK ---
+    window.switchTab = function (tab) {
+      ['refuel', 'settlement', 'stats', 'history'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById('nav-' + t);
+        if (t === tab) {
+          navBtn.className = 'tab-active py-2.5 rounded-xl text-xs flex flex-col items-center justify-center gap-0.5 transition';
+        } else {
+          navBtn.className = 'py-2.5 rounded-xl text-xs text-slate-400 font-semibold flex flex-col items-center justify-center gap-0.5 transition';
+        }
+      });
+    };
+
+    // --- USTAWIENIA ---
+    window.openSettingsModal = function () {
+      document.getElementById('capInput').value = state.capacity;
+      updateConnectionBadge();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    };
+
+    window.closeSettingsModal = function () {
+      document.getElementById('settingsModal').classList.add('hidden');
+    };
+
+    window.saveCapacity = async function () {
+      const val = parseFloat(document.getElementById('capInput').value);
+      if (val && val > 0) {
+        state.capacity = val;
+        await syncMetaToCloud();
+        renderAll();
+        showToast(`Zapisano pojemność zbiornika: ${val} L`);
+      }
+    };
+
+    window.exportJSON = function () {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zbiornik-on-kopia-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    };
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = isError
+        ? 'fixed top-20 inset-x-4 z-50 max-w-md mx-auto bg-rose-600 text-white font-bold text-sm px-4 py-3.5 rounded-2xl shadow-2xl text-center'
+        : 'fixed top-20 inset-x-4 z-50 max-w-md mx-auto bg-emerald-600 text-white font-bold text-sm px-4 py-3.5 rounded-2xl shadow-2xl text-center';
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    initFirebase();
+  </script>
+</body>
+</html>
