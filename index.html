@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v28 — Synchronizacja Live</title>
+  <title>Tankowania2500 v29 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -865,6 +865,108 @@
 
     .hidden { display: none !important; }
 
+    /* Prominent Green Refuel Confirmation Banner & Card Flash */
+    .refuel-success-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .refuel-success-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .refuel-success-box {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(160deg, #064e3b 0%, #065f46 55%, #047857 100%);
+      border: 3px solid #34d399;
+      border-radius: 22px;
+      padding: 26px 20px;
+      text-align: center;
+      color: #ecfdf5;
+      box-shadow: 0 20px 55px rgba(16, 185, 129, 0.55), 0 0 0 6px rgba(16, 185, 129, 0.2);
+      transform: scale(0.9);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .refuel-success-overlay.show .refuel-success-box {
+      transform: scale(1);
+    }
+
+    .refuel-success-check {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 12px auto;
+      border-radius: 50%;
+      background: #10b981;
+      color: #022c22;
+      font-size: 40px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.8);
+    }
+
+    .refuel-success-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .refuel-success-details {
+      font-size: 16px;
+      font-weight: 700;
+      color: #a7f3d0;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .refuel-success-dismiss {
+      background: #ecfdf5;
+      color: #064e3b;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    @keyframes greenCardFlash {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.85);
+        border-color: #10b981;
+        background-color: rgba(16, 185, 129, 0.16);
+      }
+      70% {
+        box-shadow: 0 0 36px 8px rgba(16, 185, 129, 0.35);
+        border-color: #34d399;
+      }
+      100% {
+        box-shadow: none;
+        border-color: var(--border);
+      }
+    }
+
+    .card-flash-green {
+      animation: greenCardFlash 2.2s ease-out;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -943,7 +1045,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v28</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v29</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -958,6 +1060,16 @@
   </header>
 
   <div id="toast" class="toast"></div>
+
+  <!-- Big Green Confirmation Overlay -->
+  <div id="refuelSuccessOverlay" class="refuel-success-overlay" onclick="hideRefuelSuccessBanner()">
+    <div class="refuel-success-box" onclick="event.stopPropagation()">
+      <div class="refuel-success-check">✓</div>
+      <div class="refuel-success-title" id="refuelSuccessTitle">TANKOWANIE ZAPISANE!</div>
+      <div class="refuel-success-details" id="refuelSuccessDetails"></div>
+      <button type="button" class="refuel-success-dismiss" onclick="hideRefuelSuccessBanner()">OK, GOTOWE</button>
+    </div>
+  </div>
 
   <main class="container">
     <!-- Tank Gauge Card (Always visible on Tab 1) -->
@@ -1397,7 +1509,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v28 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v29 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1409,7 +1521,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v28",
+        name: "Tankowania2500 v29",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -1439,7 +1551,7 @@
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v28';
+    const STORAGE_KEY = 'zbiornik_on_2500_v29';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -2212,9 +2324,9 @@
       document.getElementById('ocrStatusBox').classList.add('hidden');
 
       renderAll();
+      showRefuelSuccessBanner(op.user, op.vehicleName, op.liters, op.counter);
       await pushOperationToCloud(op);
       if (counterChanged) await pushSettingsToCloud();
-      showToast(`Zapisano: ${liters} L (${selectedRefuelUser})`);
     }
 
     function renderDeliverySplits() {
@@ -3009,6 +3121,44 @@
       document.getElementById(id).classList.remove('open');
     }
 
+    function showRefuelSuccessBanner(user, vehicleName, liters, counter) {
+      const overlay = document.getElementById('refuelSuccessOverlay');
+      const titleEl = document.getElementById('refuelSuccessTitle');
+      const detailsEl = document.getElementById('refuelSuccessDetails');
+      const panel = document.getElementById('panel-refuel');
+      const tankCard = document.getElementById('tankOverviewCard');
+
+      if (titleEl) titleEl.textContent = 'TANKOWANIE ZAPISANE!';
+      if (detailsEl) {
+        const counterTxt = counter ? `<br>Licznik: <strong>${counter}</strong>` : '';
+        detailsEl.innerHTML = `<strong>${escapeHtml(user)}</strong> • ${escapeHtml(vehicleName)}<br><span style="font-size:24px; color:#ffffff; font-weight:900;">${Number(liters).toFixed(1)} L</span>${counterTxt}`;
+      }
+
+      if (overlay) {
+        overlay.classList.add('show');
+        clearTimeout(window._successOverlayTimer);
+        window._successOverlayTimer = setTimeout(() => {
+          hideRefuelSuccessBanner();
+        }, 2800);
+      }
+
+      [panel, tankCard].forEach(el => {
+        if (!el) return;
+        el.classList.remove('card-flash-green');
+        void el.offsetWidth;
+        el.classList.add('card-flash-green');
+      });
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate([80, 40, 120]); } catch (e) {}
+      }
+    }
+
+    function hideRefuelSuccessBanner() {
+      const overlay = document.getElementById('refuelSuccessOverlay');
+      if (overlay) overlay.classList.remove('show');
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -3053,7 +3203,7 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v28',
+        version: 'v29',
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
@@ -3319,7 +3469,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v28</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v28</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v29</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v29</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
