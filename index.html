@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v24 — Synchronizacja Live</title>
+  <title>Tankowania2500 v25 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -407,30 +407,117 @@
       color: #bfdbfe;
     }
 
-    /* Vehicle selector preview */
-    .vehicle-preview-box {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
+    /* Larger intuitive Vehicle Photo Tiles for Refuel */
+    .vehicle-tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
       margin-top: 6px;
     }
 
-    .vehicle-thumb {
-      width: 54px;
-      height: 40px;
-      border-radius: 7px;
+    .veh-tile {
+      background: var(--bg-input);
+      border: 2px solid var(--border);
+      border-radius: 13px;
+      padding: 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .veh-tile:active {
+      transform: scale(0.98);
+    }
+
+    .veh-tile.active {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.14);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.25);
+    }
+
+    .veh-tile-img {
+      width: 100%;
+      height: 82px;
+      border-radius: 9px;
       object-fit: cover;
-      background: #0f172a;
+      background: #0b1120;
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 34px;
+    }
+
+    .veh-tile-title {
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .veh-tile-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Big Refuel CTA Button */
+    .btn-refuel-big {
+      padding: 16px 20px;
+      font-size: 16px;
+      letter-spacing: 0.3px;
+      border-radius: 13px;
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.32);
+    }
+
+    /* Clickable Vehicle Stats Cards */
+    .veh-stat-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .veh-stat-card:hover {
+      border-color: var(--accent);
+    }
+
+    .veh-stat-card:active {
+      transform: scale(0.99);
+    }
+
+    .veh-stat-thumb {
+      width: 66px;
+      height: 52px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
       flex-shrink: 0;
+    }
+
+    .veh-stat-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .veh-stat-liters {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent);
+      text-align: right;
     }
 
     /* User pills in Refuel */
@@ -759,7 +846,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v24</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v25</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -816,9 +903,9 @@
         <div id="limitWarningBanner" class="alert alert-danger hidden"></div>
 
         <div class="form-group">
-          <label for="refuelVehicle">Pojazd / Maszyna</label>
-          <select id="refuelVehicle" onchange="onVehicleChange()"></select>
-          <div class="vehicle-preview-box" id="selectedVehiclePreview"></div>
+          <label for="refuelVehicle">Wybierz pojazd / maszynę (duże kafelki)</label>
+          <select id="refuelVehicle" class="hidden" onchange="onVehicleChange()"></select>
+          <div class="vehicle-tiles-grid" id="refuelVehicleTiles"></div>
         </div>
 
         <div class="row-2">
@@ -844,7 +931,7 @@
           <input type="text" id="refuelNote" placeholder="np. Orka pole pod lasem / trasa" oninput="checkEasterEggInput(this.value)" />
         </div>
 
-        <button type="button" class="btn btn-primary" onclick="submitRefuel()">Zapisz tankowanie</button>
+        <button type="button" class="btn btn-primary btn-refuel-big" onclick="submitRefuel()">⛽ ZAPISZ TANKOWANIE</button>
       </div>
 
       <!-- Form: Delivery (Dostawa z limitami na użytkownika) -->
@@ -967,8 +1054,18 @@
       </div>
     </section>
 
-    <!-- TAB 3: ROZLICZENIA I LIMITY -->
+    <!-- TAB 3: ROZLICZENIA I STATYSTYKI POJAZDÓW -->
     <section id="tab-settlements" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>🚜 Statystyki pojazdów (kliknij aby zobaczyć)</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
+          Dotknij dowolny pojazd, aby zobaczyć szczegółowe zużycie ON, licznik, średnie spalanie oraz listę tankowań.
+        </p>
+        <div id="vehicleStatsList"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">
           <span>💰 Limity i rozliczenia użytkowników</span>
@@ -1136,6 +1233,18 @@
     </div>
   </div>
 
+  <!-- Modal: Vehicle Detailed Statistics -->
+  <div class="modal-backdrop" id="vehicleStatsModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <h3 class="card-title" style="margin:0;" id="vehStatsModalTitle">Statystyki pojazdu</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('vehicleStatsModal')">✕</button>
+      </div>
+      <div id="vehStatsModalBody"></div>
+      <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="closeModal('vehicleStatsModal')">Zamknij</button>
+    </div>
+  </div>
+
   <!-- Modal: Easter Egg Snupeusz Studio -->
   <div class="modal-backdrop" id="snupeuszModal">
     <div class="modal-box" style="text-align:center; border-color: var(--accent);">
@@ -1149,7 +1258,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v24 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v25 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1161,7 +1270,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v24",
+        name: "Tankowania2500 v25",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -1191,7 +1300,7 @@
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v24';
+    const STORAGE_KEY = 'zbiornik_on_2500_v25';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -1799,30 +1908,49 @@
       onVehicleChange();
     }
 
-    function onVehicleChange() {
-      const vehId = document.getElementById('refuelVehicle').value;
-      const veh = state.vehicles.find(v => v.id === vehId);
-      const box = document.getElementById('selectedVehiclePreview');
-      if (!veh) return;
+    function selectVehicleTile(vehId) {
+      const sel = document.getElementById('refuelVehicle');
+      sel.value = vehId;
+      onVehicleChange();
+    }
 
+    function onVehicleChange() {
+      const sel = document.getElementById('refuelVehicle');
+      if (!sel.value && state.vehicles.length) {
+        sel.value = state.vehicles[0].id;
+      }
+      const vehId = sel.value;
+      const veh = state.vehicles.find(v => v.id === vehId);
+      const tilesBox = document.getElementById('refuelVehicleTiles');
+
+      if (tilesBox) {
+        tilesBox.innerHTML = state.vehicles.map(v => {
+          const unit = v.type === 'tractor' ? 'mth' : 'km';
+          const icon = v.type === 'tractor' ? '🚜' : '🚙';
+          const isActive = v.id === vehId ? 'active' : '';
+          const mediaHtml = v.photo
+            ? `<img src="${v.photo}" class="veh-tile-img" alt="${escapeHtml(v.name)}" />`
+            : `<div class="veh-tile-img">${icon}</div>`;
+          const usedLiters = state.operations
+            .filter(op => op.type === 'refuel' && (op.vehicleId === v.id || op.vehicleName === v.name))
+            .reduce((s, op) => s + Number(op.liters || 0), 0);
+
+          return `
+            <div class="veh-tile ${isActive}" onclick="selectVehicleTile('${v.id}')">
+              ${mediaHtml}
+              <div class="veh-tile-title">${escapeHtml(v.name)}</div>
+              <div class="veh-tile-sub">
+                ${v.counter ? v.counter + ' ' + unit : 'brak licznika'} • ${usedLiters.toFixed(0)} L
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (!veh) return;
       const unit = veh.type === 'tractor' ? 'mth' : 'km';
-      const icon = veh.type === 'tractor' ? '🚜' : '🚙';
       document.getElementById('refuelCounterLabel').textContent = `Licznik (${unit})`;
       document.getElementById('refuelCounter').placeholder = veh.counter ? `Ostatnio: ${veh.counter} ${unit}` : `Wpisz ${unit}`;
-
-      const thumbHtml = veh.photo
-        ? `<img src="${veh.photo}" class="vehicle-thumb" alt="${veh.name}" />`
-        : `<div class="vehicle-thumb">${icon}</div>`;
-
-      box.innerHTML = `
-        ${thumbHtml}
-        <div>
-          <div style="font-weight:800; font-size:13px;">${veh.name}</div>
-          <div style="font-size:11px; color:var(--text-muted);">
-            Ostatni stan licznika: <strong>${veh.counter ? veh.counter + ' ' + unit : 'brak danych'}</strong>
-          </div>
-        </div>
-      `;
     }
 
     function populateUserSelects() {
@@ -2256,7 +2384,145 @@
     // =========================================================
     // 9. Settlements & Per-User Limits
     // =========================================================
+    function getVehicleStats(veh) {
+      const refuels = state.operations
+        .filter(op => op.type === 'refuel' && (op.vehicleId === veh.id || op.vehicleName === veh.name))
+        .sort((a, b) => b.timestamp - a.timestamp);
+
+      const totalLiters = refuels.reduce((s, op) => s + Number(op.liters || 0), 0);
+      const avgPrice = getAverageFuelPrice();
+      const totalCost = totalLiters * avgPrice;
+
+      const counters = refuels
+        .map(op => Number(op.counter))
+        .filter(c => !isNaN(c) && c > 0);
+      if (Number(veh.counter) > 0) counters.push(Number(veh.counter));
+
+      const minCounter = counters.length ? Math.min(...counters) : 0;
+      const maxCounter = counters.length ? Math.max(...counters) : 0;
+      const span = (maxCounter > minCounter && minCounter > 0) ? (maxCounter - minCounter) : 0;
+      const avgPer100OrHr = span > 0 ? (totalLiters / span) * (veh.type === 'tractor' ? 1 : 100) : 0;
+
+      const byUser = {};
+      refuels.forEach(op => {
+        const u = op.user || 'Nieznany';
+        byUser[u] = (byUser[u] || 0) + Number(op.liters || 0);
+      });
+
+      return {
+        refuels,
+        totalLiters,
+        totalCost,
+        minCounter,
+        maxCounter,
+        span,
+        avgPer100OrHr,
+        byUser
+      };
+    }
+
+    function renderVehicleStatsList() {
+      const box = document.getElementById('vehicleStatsList');
+      if (!box) return;
+
+      box.innerHTML = state.vehicles.map(v => {
+        const st = getVehicleStats(v);
+        const unit = v.type === 'tractor' ? 'mth' : 'km';
+        const icon = v.type === 'tractor' ? '🚜' : '🚙';
+        const thumb = v.photo
+          ? `<img src="${v.photo}" class="veh-stat-thumb" alt="${escapeHtml(v.name)}" />`
+          : `<div class="veh-stat-thumb">${icon}</div>`;
+
+        return `
+          <div class="veh-stat-card" onclick="openVehicleStatsModal('${v.id}')">
+            ${thumb}
+            <div class="veh-stat-main">
+              <div style="font-weight:800; font-size:14px;">${escapeHtml(v.name)}</div>
+              <div style="font-size:12px; color:var(--text-muted);">
+                Tankowań: <strong>${st.refuels.length}</strong> • Licznik: <strong>${v.counter || 0} ${unit}</strong>
+              </div>
+              <div style="font-size:11px; color:#93c5fd; margin-top:2px;">Kliknij, aby zobaczyć szczegóły →</div>
+            </div>
+            <div class="veh-stat-liters">
+              ${st.totalLiters.toFixed(1)} L
+              <div style="font-size:11px; color:var(--text-muted); font-weight:600;">~${st.totalCost.toFixed(0)} zł</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openVehicleStatsModal(vehId) {
+      const veh = state.vehicles.find(v => v.id === vehId);
+      if (!veh) return;
+      const st = getVehicleStats(veh);
+      const unit = veh.type === 'tractor' ? 'mth' : 'km';
+      const icon = veh.type === 'tractor' ? '🚜' : '🚙';
+      const rateLabel = veh.type === 'tractor' ? 'Śr. spalanie / mth' : 'Śr. spalanie / 100 km';
+
+      document.getElementById('vehStatsModalTitle').textContent = `${icon} ${veh.name}`;
+
+      const photoBanner = veh.photo
+        ? `<img src="${veh.photo}" style="width:100%; max-height:170px; object-fit:cover; border-radius:11px; border:1px solid var(--border); margin-bottom:12px;" alt="${escapeHtml(veh.name)}" />`
+        : '';
+
+      const userBreakdownHtml = Object.keys(st.byUser).length
+        ? Object.entries(st.byUser)
+            .sort((a, b) => b[1] - a[1])
+            .map(([u, l]) => `<span class="badge badge-refuel" style="margin-right:5px; margin-bottom:5px;">${escapeHtml(u)}: ${l.toFixed(1)} L</span>`)
+            .join('')
+        : `<span style="color:var(--text-muted); font-size:12px;">Brak tankowań</span>`;
+
+      const recentHtml = st.refuels.length
+        ? st.refuels.slice(0, 10).map(op => {
+            const d = new Date(op.timestamp).toLocaleString('pl-PL', {
+              day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            return `
+              <div class="history-item" style="margin-bottom:7px; padding:9px 10px;">
+                <div style="display:flex; justify-content:space-between; font-weight:800; font-size:13px;">
+                  <span>-${Number(op.liters).toFixed(1)} L • ${escapeHtml(op.user || '')}</span>
+                  <span style="color:var(--text-muted); font-size:11px;">${op.counter ? op.counter + ' ' + unit : ''}</span>
+                </div>
+                <div style="font-size:11px; color:var(--text-muted);">${d}${op.note ? ' • ' + escapeHtml(op.note) : ''}</div>
+              </div>
+            `;
+          }).join('')
+        : `<div style="color:var(--text-muted); font-size:12px;">Ten pojazd nie był jeszcze tankowany.</div>`;
+
+      document.getElementById('vehStatsModalBody').innerHTML = `
+        ${photoBanner}
+        <div class="settlement-grid" style="margin-bottom:12px;">
+          <div>
+            <span>Łącznie ON</span>
+            <strong style="color:var(--accent);">${st.totalLiters.toFixed(1)} L</strong>
+          </div>
+          <div>
+            <span>Szac. koszt</span>
+            <strong>${st.totalCost.toFixed(0)} zł</strong>
+          </div>
+          <div>
+            <span>Licznik</span>
+            <strong>${veh.counter || 0} ${unit}</strong>
+          </div>
+        </div>
+        <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px; font-size:12px;">
+          <div><strong>${rateLabel}:</strong> ${st.avgPer100OrHr > 0 ? st.avgPer100OrHr.toFixed(2) + ' L' : 'brak wystarczających liczników'}</div>
+          <div style="margin-top:4px;"><strong>Przebieg w wpisach:</strong> ${st.span > 0 ? st.span + ' ' + unit + ' (' + st.minCounter + ' → ' + st.maxCounter + ')' : '—'}</div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Podział wg osób:</div>
+          <div>${userBreakdownHtml}</div>
+        </div>
+        <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Ostatnie tankowania (${st.refuels.length}):</div>
+        ${recentHtml}
+      `;
+
+      document.getElementById('vehicleStatsModal').classList.add('open');
+    }
+
     function renderSettlements() {
+      renderVehicleStatsList();
       const balances = calculateUserBalances();
       const container = document.getElementById('settlementsList');
 
