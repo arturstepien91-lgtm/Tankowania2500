@@ -382,6 +382,23 @@
         <input id="kioskToggle" type="checkbox" onchange="toggleKioskMode()" class="w-6 h-6 accent-amber-500 rounded cursor-pointer" />
       </div>
 
+      <!-- ZARZĄDZANIE OSOBAMI -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="text-sm font-bold text-white">Lista osób (przyciski)</div>
+          <button onclick="resetDefaultUsers()" class="text-[11px] font-bold text-amber-400 hover:underline">
+            Przywróć domyślne
+          </button>
+        </div>
+        <div id="settingsUsersList" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex gap-2">
+          <input id="settingsNewUserInput" type="text" placeholder="Dodaj nową osobę..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500" />
+          <button onclick="addUserFromSettings()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">
+            Dodaj
+          </button>
+        </div>
+      </div>
+
       <!-- POJEMNOŚĆ ZBIORNIKA -->
       <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
         <label class="block text-xs font-bold text-slate-400 mb-1">Pojemność całkowita zbiornika (L)</label>
@@ -433,7 +450,7 @@
     const PROFILE_KEY = 'zbiornik_on_profile_v6';
     const KIOSK_KEY = 'zbiornik_on_kiosk_v6';
 
-    const DEFAULT_USERS = ['Artek', 'Tata', 'Siostra', 'Paulina'];
+    const DEFAULT_USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
     const DEFAULT_VEHICLES = [
       'JCB',
       'Massey Ferguson',
@@ -555,7 +572,7 @@
             if (data.capacity) state.capacity = Number(data.capacity);
             if (data.currentPrice) state.currentPrice = Number(data.currentPrice);
             if (Array.isArray(data.users) && data.users.length > 0) {
-              const isDefaultOld = JSON.stringify(data.users) === JSON.stringify(['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk']);
+              const isDefaultOld = JSON.stringify(data.users) === JSON.stringify(['Artek', 'Tata', 'Siostra', 'Paulina']);
               if (!isDefaultOld) {
                 state.users = data.users;
               } else {
@@ -565,6 +582,7 @@
             }
             saveLocalBackup();
             renderAll();
+            renderSettingsUsers();
           } else if (!snap.metadata.fromCache) {
             setDoc(metaRef, {
               capacity: state.capacity,
@@ -1388,9 +1406,63 @@
     };
 
     // --- USTAWIENIA ---
+    function renderSettingsUsers() {
+      const box = document.getElementById('settingsUsersList');
+      if (!box) return;
+      box.innerHTML = '';
+      state.users.forEach(u => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200';
+        chip.innerHTML = `<span>${u}</span><button type="button" onclick="removeUserFromSettings('${u}')" class="text-rose-400 hover:text-rose-300 font-black ml-0.5">✕</button>`;
+        box.appendChild(chip);
+      });
+    }
+
+    window.addUserFromSettings = async function () {
+      const inp = document.getElementById('settingsNewUserInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.users.includes(val)) {
+        state.users.push(val);
+        await syncMetaToCloud();
+        renderAll();
+        renderSettingsUsers();
+      }
+      inp.value = '';
+    };
+
+    window.removeUserFromSettings = async function (name) {
+      if (state.users.length <= 1) {
+        showToast('Musi zostać przynajmniej jedna osoba!', true);
+        return;
+      }
+      state.users = state.users.filter(u => u !== name);
+      if (selectedUser === name) {
+        selectedUser = null;
+        localStorage.removeItem(PROFILE_KEY);
+      }
+      await syncMetaToCloud();
+      renderAll();
+      renderSettingsUsers();
+      showToast(`Usunięto z przycisków: ${name}`);
+    };
+
+    window.resetDefaultUsers = async function () {
+      state.users = [...DEFAULT_USERS];
+      if (selectedUser && !state.users.includes(selectedUser)) {
+        selectedUser = null;
+        localStorage.removeItem(PROFILE_KEY);
+      }
+      await syncMetaToCloud();
+      renderAll();
+      renderSettingsUsers();
+      showToast('Przywrócono domyślną listę osób');
+    };
+
     window.openSettingsModal = function () {
       document.getElementById('capInput').value = state.capacity;
       updateConnectionBadge();
+      renderSettingsUsers();
       document.getElementById('settingsModal').classList.remove('hidden');
     };
 
