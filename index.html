@@ -43,7 +43,7 @@
             ON
           </div>
           <div>
-            <div class="flex items-center gap-1.5"><h1 class="text-base font-extrabold tracking-tight leading-none text-white">Zbiornik ON 2500L</h1><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400">v10</span></div>
+            <div class="flex items-center gap-1.5"><h1 class="text-base font-extrabold tracking-tight leading-none text-white">Zbiornik ON 2500L</h1><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-amber-400">v11</span></div>
             <div class="flex items-center gap-2 mt-1 flex-wrap">
               <span id="cloudBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Łączenie z bazą...
@@ -392,6 +392,51 @@
         <button onclick="submitEditTx()" class="flex-[2] py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base">
           Zapisz zmiany
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SZCZEGÓŁY I STATYSTYKI POJAZDU -->
+  <div id="vehicleDetailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-start gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="vehDetailPhotoWrap" class="w-16 h-12 rounded-xl overflow-hidden bg-slate-950 border border-slate-800 flex items-center justify-center text-2xl shrink-0"></div>
+          <div class="min-w-0">
+            <h2 id="vehDetailName" class="text-lg font-black text-white truncate">Pojazd</h2>
+            <div id="vehDetailSubtitle" class="text-xs text-slate-400">Statystyki tankowań</div>
+          </div>
+        </div>
+        <button onclick="closeVehicleDetailModal()" class="text-slate-400 hover:text-white text-xl font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] uppercase font-bold text-slate-400">Łącznie wypalone</div>
+          <div id="vehDetailLiters" class="text-lg font-black text-sky-400 mt-0.5">0.0 L</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] uppercase font-bold text-slate-400">Łączny koszt</div>
+          <div id="vehDetailCost" class="text-lg font-black text-amber-400 mt-0.5">0.00 zł</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] uppercase font-bold text-slate-400">Liczba tankowań / śr.</div>
+          <div id="vehDetailCountAvg" class="text-sm font-black text-white mt-1">0x • śr. 0.0 L</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] uppercase font-bold text-slate-400">Spalanie i licznik</div>
+          <div id="vehDetailCons" class="text-sm font-black text-emerald-400 mt-1">Brak danych</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Kto tankował ten pojazd</div>
+        <div id="vehDetailUsers" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Ostatnie tankowania</div>
+        <div id="vehDetailHistory" class="space-y-1.5 text-xs max-h-44 overflow-y-auto"></div>
       </div>
     </div>
   </div>
@@ -1357,27 +1402,47 @@
 
       const vehMap = {};
       refuels.forEach(r => {
-        const v = r.vehicle || 'Nieprzypisane';
-        vehMap[v] = (vehMap[v] || 0) + (Number(r.liters) || 0);
+        const v = (r.vehicle || '').trim() || 'Nieprzypisane';
+        if (!vehMap[v]) vehMap[v] = { liters: 0, cost: 0, count: 0 };
+        vehMap[v].liters += Number(r.liters) || 0;
+        vehMap[v].cost += Number(r.totalCost) || 0;
+        vehMap[v].count += 1;
       });
       const vehBox = document.getElementById('statsByVehicle');
       vehBox.innerHTML = '';
-      const sortedVeh = Object.entries(vehMap).sort((a, b) => b[1] - a[1]);
+      const sortedVeh = Object.entries(vehMap).sort((a, b) => b[1].liters - a[1].liters);
       if (sortedVeh.length === 0) {
         vehBox.innerHTML = '<div class="text-xs text-slate-500">Brak danych o tankowaniach pojazdów.</div>';
       } else {
-        sortedVeh.forEach(([v, lit]) => {
+        const photos = state.vehiclePhotos || {};
+        sortedVeh.forEach(([v, info]) => {
+          const lit = info.liters;
           const pct = totalUsedLiters > 0 ? (lit / totalUsedLiters) * 100 : 0;
+          const photo = photos[v];
+          const encodedName = encodeURIComponent(v);
+          const thumbHtml = photo
+            ? `<img src="${photo}" alt="${v}" class="w-12 h-9 object-cover rounded-lg border border-slate-700 bg-slate-900 shrink-0" />`
+            : `<div class="w-12 h-9 rounded-lg border border-slate-800 bg-slate-900 flex items-center justify-center text-base shrink-0">${getVehicleIcon(v)}</div>`;
+
           vehBox.innerHTML += `
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="font-bold text-slate-200">${v}</span>
-                <span class="text-slate-400"><strong class="text-sky-400">${lit.toFixed(1)} L</strong> (${pct.toFixed(0)}%)</span>
+            <button type="button" onclick="openVehicleDetailModal(decodeURIComponent('${encodedName}'))" class="w-full text-left bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-sky-500/50 rounded-xl p-2.5 transition">
+              <div class="flex items-center justify-between gap-2.5 mb-1.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${thumbHtml}
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-white truncate">${v}</div>
+                    <div class="text-[10px] text-slate-400">${info.count} tank. • ${info.cost.toFixed(2)} zł • <span class="text-sky-400 font-bold">szczegóły ›</span></div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-black text-sky-400">${lit.toFixed(1)} L</div>
+                  <div class="text-[10px] text-slate-500">${pct.toFixed(0)}%</div>
+                </div>
               </div>
-              <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
                 <div class="h-full bg-sky-500 rounded-full" style="width: ${pct}%"></div>
               </div>
-            </div>
+            </button>
           `;
         });
       }
@@ -1734,6 +1799,112 @@
       if (!confirm('Usunąć ten wpis z historii?')) return;
       await removeTransactionFromCloud(id);
       showToast('Usunięto wpis');
+    };
+
+    window.openVehicleDetailModal = function (vehName) {
+      const target = (vehName || '').trim();
+      if (!target) return;
+
+      const vehRefuels = state.transactions
+        .filter(t => t.type === 'REFUEL' && ((t.vehicle || '').trim() || 'Nieprzypisane') === target)
+        .sort((a, b) => b.timestamp - a.timestamp);
+
+      const totalL = vehRefuels.reduce((s, r) => s + (Number(r.liters) || 0), 0);
+      const totalC = vehRefuels.reduce((s, r) => s + (Number(r.totalCost) || 0), 0);
+      const avgL = vehRefuels.length ? totalL / vehRefuels.length : 0;
+
+      const photoWrap = document.getElementById('vehDetailPhotoWrap');
+      const photo = (state.vehiclePhotos || {})[target];
+      if (photo) {
+        photoWrap.innerHTML = `<img src="${photo}" alt="${target}" class="w-full h-full object-cover" />`;
+      } else {
+        photoWrap.innerHTML = `<span>${getVehicleIcon(target)}</span>`;
+      }
+
+      document.getElementById('vehDetailName').textContent = target;
+      const mode = getMeterMode(target);
+      document.getElementById('vehDetailSubtitle').textContent = mode === 'MTH'
+        ? 'Maszyna • licznik motogodzin (mth)'
+        : (mode === 'KM' ? 'Pojazd • licznik przebiegu (km)' : 'Karta pojazdu / maszyny');
+
+      document.getElementById('vehDetailLiters').textContent = `${totalL.toFixed(1)} L`;
+      document.getElementById('vehDetailCost').textContent = `${totalC.toFixed(2)} zł`;
+      document.getElementById('vehDetailCountAvg').textContent = `${vehRefuels.length}x • śr. ${avgL.toFixed(1)} L`;
+
+      const metered = vehRefuels
+        .filter(r => r.meterValue != null && !isNaN(Number(r.meterValue)))
+        .map(r => ({
+          ts: r.timestamp,
+          liters: Number(r.liters) || 0,
+          meter: Number(r.meterValue),
+          unit: r.meterUnit || (mode === 'MTH' ? 'mth' : 'km')
+        }))
+        .sort((a, b) => a.meter - b.meter || a.ts - b.ts);
+
+      let consText = 'Brak liczników';
+      if (metered.length >= 2) {
+        const first = metered[0];
+        const last = metered[metered.length - 1];
+        const delta = last.meter - first.meter;
+        const fuelBetween = metered.slice(1).reduce((s, x) => s + x.liters, 0);
+        if (delta > 0 && fuelBetween > 0) {
+          if (last.unit === 'mth') {
+            consText = `${(fuelBetween / delta).toFixed(2)} L/mth (${last.meter} mth)`;
+          } else {
+            consText = `${((fuelBetween / delta) * 100).toFixed(2)} L/100km (${last.meter} km)`;
+          }
+        } else {
+          consText = `Ostatni: ${last.meter} ${last.unit}`;
+        }
+      } else if (metered.length === 1) {
+        consText = `Ostatni: ${metered[0].meter} ${metered[0].unit}`;
+      }
+      document.getElementById('vehDetailCons').textContent = consText;
+
+      const byUser = {};
+      vehRefuels.forEach(r => {
+        const u = r.user || 'Nieznany';
+        if (!byUser[u]) byUser[u] = { liters: 0, cost: 0 };
+        byUser[u].liters += Number(r.liters) || 0;
+        byUser[u].cost += Number(r.totalCost) || 0;
+      });
+      const usersBox = document.getElementById('vehDetailUsers');
+      const userEntries = Object.entries(byUser).sort((a, b) => b[1].liters - a[1].liters);
+      if (userEntries.length === 0) {
+        usersBox.innerHTML = '<div class="text-slate-500">Brak tankowań.</div>';
+      } else {
+        usersBox.innerHTML = userEntries.map(([u, st]) => `
+          <div class="flex justify-between items-center bg-slate-900/90 rounded-lg px-2.5 py-1.5">
+            <span class="font-bold text-slate-200">${u}</span>
+            <span class="text-slate-400"><strong class="text-amber-400">${st.liters.toFixed(1)} L</strong> (${st.cost.toFixed(2)} zł)</span>
+          </div>
+        `).join('');
+      }
+
+      const histBox = document.getElementById('vehDetailHistory');
+      if (vehRefuels.length === 0) {
+        histBox.innerHTML = '<div class="text-slate-500">Brak historii tankowań dla tego pojazdu.</div>';
+      } else {
+        histBox.innerHTML = vehRefuels.slice(0, 12).map(r => {
+          const dt = new Date(r.timestamp).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+          const mStr = r.meterValue != null ? ` • ${r.meterValue} ${r.meterUnit || ''}` : '';
+          return `
+            <div class="flex justify-between items-center bg-slate-900/90 rounded-lg px-2.5 py-1.5">
+              <div class="truncate mr-2">
+                <span class="font-bold text-white">${r.user}</span>
+                <span class="text-slate-400"> • ${dt}${mStr}</span>
+              </div>
+              <div class="text-right shrink-0 font-bold text-sky-400">${Number(r.liters).toFixed(1)} L</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('vehicleDetailModal').classList.remove('hidden');
+    };
+
+    window.closeVehicleDetailModal = function () {
+      document.getElementById('vehicleDetailModal').classList.add('hidden');
     };
 
     // --- NAWIGACJA ZAKŁADEK ---
