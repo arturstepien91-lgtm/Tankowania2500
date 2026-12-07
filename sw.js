@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v27-user-photo-tiles';
+const CACHE_NAME = 'tankowania2500-v28-big-fuel-input';
 const CORE_ASSETS = [
   './',
   './index.html'
