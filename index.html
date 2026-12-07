@@ -433,7 +433,7 @@
     const PROFILE_KEY = 'zbiornik_on_profile_v6';
     const KIOSK_KEY = 'zbiornik_on_kiosk_v6';
 
-    const DEFAULT_USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
+    const DEFAULT_USERS = ['Artek', 'Tata', 'Siostra', 'Paulina'];
     const DEFAULT_VEHICLES = [
       'JCB',
       'Massey Ferguson',
@@ -555,7 +555,13 @@
             if (data.capacity) state.capacity = Number(data.capacity);
             if (data.currentPrice) state.currentPrice = Number(data.currentPrice);
             if (Array.isArray(data.users) && data.users.length > 0) {
-              state.users = data.users;
+              const isDefaultOld = JSON.stringify(data.users) === JSON.stringify(['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk']);
+              if (!isDefaultOld) {
+                state.users = data.users;
+              } else {
+                state.users = [...DEFAULT_USERS];
+                setDoc(metaRef, { users: state.users }, { merge: true });
+              }
             }
             saveLocalBackup();
             renderAll();
