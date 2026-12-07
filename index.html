@@ -149,8 +149,24 @@
 
       <!-- POJAZD / MASZYNA -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
-        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">3. Pojazd / Maszyna (opcjonalnie)</label>
-        <div id="vehicleButtons" class="flex flex-wrap gap-1.5 mb-2"></div>
+        <div class="flex justify-between items-center mb-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Pojazd / Maszyna (opcjonalnie)</label>
+          <button type="button" onclick="triggerVehiclePhotoUpload()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-400">
+            🖼️ Zdjęcie pojazdu
+          </button>
+          <input id="vehiclePhotoInput" type="file" accept="image/*" class="hidden" onchange="handleVehiclePhotoUpload(event)" />
+        </div>
+        <div id="vehicleButtons" class="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-2.5"></div>
+        <div class="flex gap-2 mb-2">
+          <input id="customVehicleInput" type="text" placeholder="Nowy pojazd lub maszyna..." class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <select id="customVehicleType" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs font-bold text-sky-400 focus:outline-none focus:border-sky-500">
+            <option value="KM">Auto (km)</option>
+            <option value="MTH">Maszyna (mth)</option>
+          </select>
+          <button type="button" onclick="addCustomVehicle()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-amber-400 shrink-0">
+            Dodaj
+          </button>
+        </div>
         <div class="flex gap-2 items-center">
           <input id="vehicleInput" type="text" oninput="syncMeterFieldVisibility()" placeholder="Lub wpisz inny pojazd / notatkę..." class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
           <div id="meterMiniBox" class="hidden flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
@@ -468,8 +484,12 @@
     const DEFAULT_VEHICLES = [...MACHINE_VEHICLES, ...CAR_VEHICLES];
 
     function getMeterMode(vehicleName) {
-      const v = (vehicleName || '').trim().toLowerCase();
-      if (!v) return null;
+      const raw = (vehicleName || '').trim();
+      if (!raw) return null;
+      if (state.vehicleModes && state.vehicleModes[raw]) {
+        return state.vehicleModes[raw];
+      }
+      const v = raw.toLowerCase();
       if (CAR_VEHICLES.some(c => c.toLowerCase() === v) || v.includes('bmw') || v.includes('kia') || v.includes('sorento') || v.includes('hyundai') || v.includes('corsa') || v.includes('opel') || v.includes('auto') || v.includes('samoch')) {
         return 'KM';
       }
@@ -483,6 +503,9 @@
       capacity: 2500,
       currentPrice: 6.10,
       users: [...DEFAULT_USERS],
+      vehicles: [...DEFAULT_VEHICLES],
+      vehicleModes: {},
+      vehiclePhotos: {},
       transactions: []
     };
 
@@ -595,6 +618,15 @@
                 setDoc(metaRef, { users: state.users }, { merge: true });
               }
             }
+            if (Array.isArray(data.vehicles) && data.vehicles.length > 0) {
+              state.vehicles = data.vehicles;
+            }
+            if (data.vehicleModes && typeof data.vehicleModes === 'object') {
+              state.vehicleModes = data.vehicleModes;
+            }
+            if (data.vehiclePhotos && typeof data.vehiclePhotos === 'object') {
+              state.vehiclePhotos = data.vehiclePhotos;
+            }
             saveLocalBackup();
             renderAll();
             renderSettingsUsers();
@@ -644,7 +676,10 @@
         await setDoc(doc(db, 'zbiornik_2500', 'ustawienia'), {
           capacity: state.capacity,
           currentPrice: state.currentPrice,
-          users: state.users
+          users: state.users,
+          vehicles: state.vehicles,
+          vehicleModes: state.vehicleModes,
+          vehiclePhotos: state.vehiclePhotos
         }, { merge: true });
       } catch (e) {
         console.warn('Zapisano ustawienia w kolejce offline:', e);
@@ -849,11 +884,83 @@
       }
     };
 
+    window.addCustomVehicle = async function () {
+      const inp = document.getElementById('customVehicleInput');
+      const modeSel = document.getElementById('customVehicleType');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.vehicles) state.vehicles = [...DEFAULT_VEHICLES];
+      if (!state.vehicleModes) state.vehicleModes = {};
+      if (!state.vehicles.includes(val)) {
+        state.vehicles.push(val);
+      }
+      state.vehicleModes[val] = modeSel.value === 'MTH' ? 'MTH' : 'KM';
+      inp.value = '';
+      selectedVehicle = val;
+      document.getElementById('vehicleInput').value = val;
+      await syncMetaToCloud();
+      renderVehicles();
+      window.syncMeterFieldVisibility();
+      showToast(`Dodano pojazd: ${val}`);
+    };
+
+    function getVehicleIcon(v) {
+      return getMeterMode(v) === 'MTH' ? '🚜' : '🚗';
+    }
+
+    window.triggerVehiclePhotoUpload = function () {
+      const targetName = (document.getElementById('vehicleInput').value || selectedVehicle || '').trim();
+      if (!targetName) {
+        showToast('Najpierw wybierz lub wpisz nazwę pojazdu/maszyny!', true);
+        return;
+      }
+      document.getElementById('vehiclePhotoInput').click();
+    };
+
+    window.handleVehiclePhotoUpload = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const targetName = (document.getElementById('vehicleInput').value || selectedVehicle || '').trim();
+      if (!targetName) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = async function () {
+          const canvas = document.createElement('canvas');
+          const maxSide = 260;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+          if (!state.vehiclePhotos) state.vehiclePhotos = {};
+          state.vehiclePhotos[targetName] = dataUrl;
+          if (!state.vehicles.includes(targetName)) {
+            state.vehicles.push(targetName);
+          }
+          selectedVehicle = targetName;
+          await syncMetaToCloud();
+          renderVehicles();
+          showToast(`Zapisano zdjęcie dla: ${targetName}`);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    };
+
     function renderVehicles() {
       const container = document.getElementById('vehicleButtons');
       container.innerHTML = '';
-      DEFAULT_VEHICLES.forEach(v => {
+      const list = (Array.isArray(state.vehicles) && state.vehicles.length > 0) ? state.vehicles : DEFAULT_VEHICLES;
+      const photos = state.vehiclePhotos || {};
+
+      list.forEach(v => {
         const active = selectedVehicle === v;
+        const photo = photos[v];
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.onclick = () => {
@@ -863,9 +970,17 @@
           renderVehicles();
         };
         btn.className = active
-          ? 'px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs'
-          : 'px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 font-semibold text-xs';
-        btn.textContent = v;
+          ? 'rounded-xl bg-sky-500/20 border-2 border-sky-400 p-1.5 flex flex-col items-center gap-1 transition shadow-md'
+          : 'rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-600 p-1.5 flex flex-col items-center gap-1 transition';
+
+        const thumbHtml = photo
+          ? `<img src="${photo}" alt="${v}" class="w-full h-12 object-cover rounded-lg bg-slate-900" />`
+          : `<div class="w-full h-12 rounded-lg bg-slate-900 flex items-center justify-center text-xl">${getVehicleIcon(v)}</div>`;
+
+        btn.innerHTML = `
+          ${thumbHtml}
+          <span class="text-[11px] font-extrabold leading-tight text-center line-clamp-1 ${active ? 'text-sky-300' : 'text-slate-200'}">${v}</span>
+        `;
         container.appendChild(btn);
       });
     }
@@ -1270,7 +1385,8 @@
 
       const vehChips = document.getElementById('editVehicleChips');
       vehChips.innerHTML = '';
-      DEFAULT_VEHICLES.forEach(v => {
+      const editVehList = (Array.isArray(state.vehicles) && state.vehicles.length > 0) ? state.vehicles : DEFAULT_VEHICLES;
+      editVehList.forEach(v => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-sky-400 text-slate-300 text-[11px] font-semibold';
