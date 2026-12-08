@@ -1244,6 +1244,8 @@
       color: var(--text);
     }
   </style>
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
 </head>
 <body>
 
@@ -1946,9 +1948,10 @@
         description: "Zarządzanie zbiornikiem ON 2500L, limitami użytkowników i serwisem floty",
         icons: [
           {
-            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23f59e0b'/%3E%3Ctext x='96' y='122' font-size='84' font-family='sans-serif' font-weight='900' text-anchor='middle' fill='%230b1120'%3EON%3C/text%3E%3C/svg%3E",
-            sizes: "192x192",
-            type: "image/svg+xml"
+            src: "./icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any maskable"
           }
         ]
       };
@@ -2165,7 +2168,7 @@
           if (reg && typeof reg.showNotification === 'function') {
             await reg.showNotification(title, {
               body,
-              icon: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 192 192%22%3E%3Crect width=%22192%22 height=%22192%22 rx=%2236%22 fill=%22%23ef4444%22/%3E%3Ctext x=%2296%22 y=%22122%22 font-size=%2284%22 font-family=%22sans-serif%22 font-weight=%22900%22 text-anchor=%22middle%22 fill=%22%23ffffff%22%3EON%3C/text%3E%3C/svg%3E',
+              icon: './icon-512.png',
               tag: 'tankowania2500-low-fuel',
               renotify: true,
               vibrate: [200, 100, 200]

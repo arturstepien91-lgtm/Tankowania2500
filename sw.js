@@ -1,7 +1,8 @@
-const CACHE_NAME = 'tankowania2500-v36-all-features';
+const CACHE_NAME = 'tankowania2500-v37-snupeusz-icon';
 const CORE_ASSETS = [
   './',
-  './index.html'
+  './index.html',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
