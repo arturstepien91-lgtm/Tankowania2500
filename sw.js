@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v31-clean-green-summary';
+const CACHE_NAME = 'tankowania2500-v32-device-pin-lock';
 const CORE_ASSETS = [
   './',
   './index.html'
