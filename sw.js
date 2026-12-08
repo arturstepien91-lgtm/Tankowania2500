@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v32-device-pin-lock';
+const CACHE_NAME = 'tankowania2500-v34-visual-tank';
 const CORE_ASSETS = [
   './',
   './index.html'
@@ -51,5 +51,17 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.match(req).then((cached) => cached || fetch(req))
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('./index.html');
+    })
   );
 });

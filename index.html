@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v32 — Synchronizacja Live</title>
+  <title>Tankowania2500 v34 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -1181,6 +1181,68 @@
       min-height: 20px;
       margin-bottom: 4px;
     }
+
+    /* Visual 2500L Tank Illustration */
+    .visual-tank-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(9, 14, 26, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .visual-tank-svg-box {
+      width: 126px;
+      height: 152px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .visual-tank-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    @keyframes fuelWaveDrift {
+      0% { transform: translateX(0px); }
+      50% { transform: translateX(-10px); }
+      100% { transform: translateX(0px); }
+    }
+
+    .fuel-wave-group {
+      animation: fuelWaveDrift 3.2s ease-in-out infinite;
+    }
+
+    .visual-tank-side {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .visual-tank-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-top: 6px;
+      padding: 0 2px;
+    }
+
+    .visual-tank-stat-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .visual-tank-stat-line strong {
+      color: var(--text);
+    }
   </style>
 </head>
 <body>
@@ -1224,7 +1286,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v32</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v34</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1260,12 +1322,95 @@
         </div>
         <div class="tank-pct" id="tankPercent">0%</div>
       </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="tankProgressFill" style="width: 0%"></div>
+      <div class="visual-tank-wrap">
+        <div class="visual-tank-svg-box">
+          <svg class="visual-tank-svg" viewBox="0 0 140 170" xmlns="http://www.w3.org/2000/svg" aria-label="Wizualny zbiornik ON 2500L">
+            <defs>
+              <clipPath id="tankInnerClip">
+                <rect x="20" y="26" width="84" height="122" rx="14" />
+              </clipPath>
+              <linearGradient id="fuelGradNormal" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fbbf24" />
+                <stop offset="55%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#b45309" />
+              </linearGradient>
+              <linearGradient id="fuelGradLow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f87171" />
+                <stop offset="55%" stop-color="#ef4444" />
+                <stop offset="100%" stop-color="#991b1b" />
+              </linearGradient>
+            </defs>
+
+            <!-- Top cap / manway -->
+            <rect x="44" y="8" width="36" height="10" rx="4" fill="#334155" stroke="#64748b" stroke-width="1.5" />
+            <rect x="52" y="4" width="20" height="5" rx="2" fill="#f59e0b" />
+
+            <!-- Tank support feet -->
+            <rect x="24" y="152" width="14" height="10" rx="2" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+            <rect x="86" y="152" width="14" height="10" rx="2" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+
+            <!-- Outer double-wall tank shell -->
+            <rect x="14" y="20" width="96" height="134" rx="18" fill="#0f172a" stroke="#475569" stroke-width="2.5" />
+            <!-- Inner tank wall -->
+            <rect x="20" y="26" width="84" height="122" rx="14" fill="#070c17" stroke="#334155" stroke-width="1.2" />
+
+            <!-- Liquid fill clipped inside inner tank -->
+            <g clip-path="url(#tankInnerClip)">
+              <g id="tankWaveGroup" class="fuel-wave-group">
+                <rect id="tankLiquidRect" x="10" y="148" width="104" height="0" fill="url(#fuelGradNormal)" />
+                <path id="tankWaveSurface" d="M 10 148 Q 22 144 34 148 T 58 148 T 82 148 T 106 148 L 114 156 L 10 156 Z" fill="#fde68a" opacity="0.75" />
+              </g>
+            </g>
+
+            <!-- Graduation ticks on right side (2500L to 0L) -->
+            <line x1="112" y1="28" x2="120" y2="28" stroke="#94a3b8" stroke-width="1.5" />
+            <text x="123" y="31" fill="#94a3b8" font-size="8.5" font-weight="700">2.5k</text>
+
+            <line x1="112" y1="52.4" x2="118" y2="52.4" stroke="#64748b" stroke-width="1.2" />
+            <text x="123" y="55.4" fill="#64748b" font-size="8" font-weight="700">2.0k</text>
+
+            <line x1="112" y1="76.8" x2="118" y2="76.8" stroke="#64748b" stroke-width="1.2" />
+            <text x="123" y="79.8" fill="#64748b" font-size="8" font-weight="700">1.5k</text>
+
+            <line x1="112" y1="101.2" x2="118" y2="101.2" stroke="#64748b" stroke-width="1.2" />
+            <text x="123" y="104.2" fill="#64748b" font-size="8" font-weight="700">1.0k</text>
+
+            <line x1="112" y1="125.6" x2="120" y2="125.6" stroke="#f87171" stroke-width="1.4" />
+            <text x="123" y="128.6" fill="#f87171" font-size="8" font-weight="700">0.5k</text>
+
+            <line x1="112" y1="148" x2="118" y2="148" stroke="#64748b" stroke-width="1.2" />
+            <text x="123" y="150" fill="#64748b" font-size="8" font-weight="700">0L</text>
+
+            <!-- Center percentage overlay inside tank -->
+            <text id="tankSvgPctText" x="62" y="91" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="900" style="text-shadow: 0 2px 6px rgba(0,0,0,0.85);">0%</text>
+          </svg>
+        </div>
+
+        <div class="visual-tank-side">
+          <div style="font-size:12px; font-weight:800; color:var(--text);">Zbiornik ON 2500 L</div>
+          <div class="visual-tank-stat-line" id="visualTankSummary">
+            Wypełnienie: <strong>0.0 L</strong> z 2500 L
+          </div>
+          <div class="visual-tank-stat-line" id="visualTankFreeSpace">
+            Wolne miejsce: <strong>2500.0 L</strong>
+          </div>
+          <div class="visual-tank-scale">
+            <span>0 L</span>
+            <span>1250 L</span>
+            <span>2500 L</span>
+          </div>
+          <div class="progress-track" style="height:8px; margin-top:4px; margin-bottom:0;">
+            <div class="progress-fill" id="tankProgressFill" style="width: 0%"></div>
+          </div>
+        </div>
       </div>
       <div class="tank-meta">
         <span id="avgPriceLabel">Śr. cena ON: — zł/L</span>
         <span id="lastBagnetLabel">Ostatni bagnet: brak</span>
+      </div>
+      <div id="lowFuelAlertBanner" class="alert alert-danger hidden" style="margin-bottom:10px; padding:9px 12px; justify-content:space-between; align-items:center;">
+        <span id="lowFuelAlertText"></span>
+        <button type="button" class="btn btn-secondary btn-sm" style="padding:4px 9px; font-size:11px; white-space:nowrap;" onclick="enablePushFromBanner()">🔔 Push</button>
       </div>
       <div class="quick-mode-row">
         <button class="mode-btn active" id="modeRefuelBtn" onclick="setActionMode('refuel')">⛽ Tankowanie</button>
@@ -1629,6 +1774,17 @@
         <button type="button" class="btn btn-blue" style="flex:1;" onclick="forcePushAllToCloud()">⬆️ Wyślij do chmury</button>
       </div>
       <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:10px; margin-bottom:10px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:6px;">🔔 Powiadomienia PUSH niskiego stanu ON</div>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+          <input type="number" id="settingsLowFuelThreshold" min="50" max="2400" step="50" placeholder="Próg (np. 500 L)" style="flex:1; font-weight:800;" />
+          <button type="button" class="btn btn-green btn-sm" style="width:auto; padding:11px 12px;" onclick="requestPushAndSaveThreshold()">Włącz / Zapisz</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="width:auto; padding:11px 10px;" onclick="sendTestLowFuelPush()">Test</button>
+        </div>
+        <div style="font-size:11px; color:var(--text-muted);" id="pushPermissionHint">
+          Próg alertu: <strong id="currentThresholdHint" style="color:var(--accent);">500 L</strong> • Status zgody: <strong id="pushStatusLabel">sprawdzanie...</strong>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:10px; margin-bottom:10px;">
         <div style="font-size:13px; font-weight:800; margin-bottom:6px;">🔐 PIN dostępu dla nowych urządzeń</div>
         <div style="display:flex; gap:8px; align-items:center;">
           <input type="text" id="settingsPinInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="4 cyfry (domyślnie 2500)" style="flex:1; font-weight:800; letter-spacing:3px; text-align:center;" />
@@ -1698,7 +1854,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v32 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v34 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1710,7 +1866,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v32",
+        name: "Tankowania2500 v34",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -1825,10 +1981,171 @@
       showToast(`Zmieniono PIN rodzinny na: ${val}`);
     }
 
+
+    // =========================================================
+    // 1C. Low Fuel Push Notifications (Alert niskiego stanu ON)
+    // =========================================================
+    const LOW_FUEL_THRESHOLD_KEY = 'zbiornik_2500_low_fuel_threshold_v1';
+    const LAST_LOW_FUEL_ALERT_KEY = 'zbiornik_2500_last_low_alert_v1';
+    const DEFAULT_LOW_FUEL_THRESHOLD = 500;
+
+    function getLowFuelThreshold() {
+      const val = parseFloat(localStorage.getItem(LOW_FUEL_THRESHOLD_KEY));
+      return (!isNaN(val) && val > 0) ? val : DEFAULT_LOW_FUEL_THRESHOLD;
+    }
+
+    function updatePushStatusUi() {
+      const threshEl = document.getElementById('currentThresholdHint');
+      const inpEl = document.getElementById('settingsLowFuelThreshold');
+      const statusEl = document.getElementById('pushStatusLabel');
+      const threshold = getLowFuelThreshold();
+      if (threshEl) threshEl.textContent = `${threshold} L`;
+      if (inpEl && document.activeElement !== inpEl) inpEl.value = threshold;
+
+      if (!statusEl) return;
+      if (!('Notification' in window)) {
+        statusEl.textContent = 'nieobsługiwane w tej przeglądarce';
+        statusEl.style.color = '#fca5a5';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        statusEl.textContent = 'aktywne (zezwolono)';
+        statusEl.style.color = '#6ee7b7';
+      } else if (Notification.permission === 'denied') {
+        statusEl.textContent = 'zablokowane w przeglądarce';
+        statusEl.style.color = '#fca5a5';
+      } else {
+        statusEl.textContent = 'wymaga zgody (kliknij Włącz)';
+        statusEl.style.color = '#fde68a';
+      }
+    }
+
+    async function requestPushPermissionSafe() {
+      if (!('Notification' in window)) {
+        showToast('Ta przeglądarka nie obsługuje powiadomień push.');
+        return false;
+      }
+      if (Notification.permission === 'granted') {
+        updatePushStatusUi();
+        return true;
+      }
+      if (Notification.permission === 'denied') {
+        updatePushStatusUi();
+        showToast('Powiadomienia są zablokowane w ustawieniach przeglądarki.');
+        return false;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updatePushStatusUi();
+        if (perm === 'granted') {
+          showToast('Włączono powiadomienia push dla zbiornika ON!');
+          return true;
+        } else {
+          showToast('Nie przyznano zgody na powiadomienia.');
+          return false;
+        }
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function enablePushFromBanner() {
+      const ok = await requestPushPermissionSafe();
+      if (ok) {
+        const stats = calculateTankStats();
+        dispatchLowFuelNotification(stats.currentLiters, getLowFuelThreshold(), true);
+      }
+    }
+
+    async function requestPushAndSaveThreshold() {
+      const inp = document.getElementById('settingsLowFuelThreshold');
+      const val = parseFloat(inp ? inp.value : '');
+      if (isNaN(val) || val <= 0 || val >= TANK_CAPACITY) {
+        return showToast(`Podaj próg w litrach (np. od 50 do ${TANK_CAPACITY - 50} L).`);
+      }
+      localStorage.setItem(LOW_FUEL_THRESHOLD_KEY, String(val));
+      localStorage.removeItem(LAST_LOW_FUEL_ALERT_KEY);
+      await requestPushPermissionSafe();
+      updatePushStatusUi();
+      renderTankOverview();
+      await pushSettingsToCloud();
+      showToast(`Zapisano próg niskiego stanu ON: ${val} L`);
+    }
+
+    async function dispatchLowFuelNotification(currentLiters, threshold, force = false) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      const lastAlertRaw = localStorage.getItem(LAST_LOW_FUEL_ALERT_KEY);
+      let lastAlert = null;
+      try { lastAlert = lastAlertRaw ? JSON.parse(lastAlertRaw) : null; } catch (e) {}
+
+      // Wyślij powiadomienie tylko raz dla danego progu i bieżącego poziomu (lub po dostawie/wzroście powyżej progu)
+      const signature = `${threshold}_${Math.round(currentLiters / 10) * 10}`;
+      if (!force && lastAlert && lastAlert.signature === signature && (Date.now() - lastAlert.ts) < 6 * 3600 * 1000) {
+        return;
+      }
+
+      const title = '⚠️ Niski stan zbiornika ON (2500 L)!';
+      const body = `Zostało tylko ${Number(currentLiters).toFixed(1)} L paliwa (poniżej progu ${threshold} L). Czas zaplanować dostawę!`;
+
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+          const reg = await navigator.serviceWorker.ready;
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, {
+              body,
+              icon: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 192 192%22%3E%3Crect width=%22192%22 height=%22192%22 rx=%2236%22 fill=%22%23ef4444%22/%3E%3Ctext x=%2296%22 y=%22122%22 font-size=%2284%22 font-family=%22sans-serif%22 font-weight=%22900%22 text-anchor=%22middle%22 fill=%22%23ffffff%22%3EON%3C/text%3E%3C/svg%3E',
+              tag: 'tankowania2500-low-fuel',
+              renotify: true,
+              vibrate: [200, 100, 200]
+            });
+            localStorage.setItem(LAST_LOW_FUEL_ALERT_KEY, JSON.stringify({ signature, ts: Date.now() }));
+            logSync(`Wysłano powiadomienie PUSH: ${currentLiters.toFixed(1)} L < ${threshold} L`);
+            return;
+          }
+        }
+        new Notification(title, { body, tag: 'tankowania2500-low-fuel' });
+        localStorage.setItem(LAST_LOW_FUEL_ALERT_KEY, JSON.stringify({ signature, ts: Date.now() }));
+      } catch (e) {
+        logSync('Błąd wysyłania powiadomienia PUSH: ' + e.message);
+      }
+    }
+
+    async function sendTestLowFuelPush() {
+      const ok = await requestPushPermissionSafe();
+      if (!ok) return;
+      const stats = calculateTankStats();
+      await dispatchLowFuelNotification(stats.currentLiters, getLowFuelThreshold(), true);
+      showToast('Wysłano testowe powiadomienie push!');
+    }
+
+    function checkAndTriggerLowFuelAlert(currentLiters) {
+      const threshold = getLowFuelThreshold();
+      const banner = document.getElementById('lowFuelAlertBanner');
+      const textEl = document.getElementById('lowFuelAlertText');
+      const isLow = Number(currentLiters) <= threshold;
+
+      if (banner && textEl) {
+        if (isLow) {
+          textEl.innerHTML = `🔔 <strong>Niski stan ON:</strong> ${Number(currentLiters).toFixed(1)} L (próg: ${threshold} L)`;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      if (isLow) {
+        dispatchLowFuelNotification(currentLiters, threshold, false);
+      } else {
+        // Gdy poziom wróci powyżej progu (np. po dostawie), zresetuj blokadę dla kolejnego spadku
+        localStorage.removeItem(LAST_LOW_FUEL_ALERT_KEY);
+      }
+    }
+
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v32';
+    const STORAGE_KEY = 'zbiornik_on_2500_v34';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -2128,6 +2445,10 @@
                 const hint = document.getElementById('currentPinHint');
                 if (hint) hint.textContent = String(data.pinCode);
               }
+              if (data.lowFuelThreshold && Number(data.lowFuelThreshold) > 0) {
+                localStorage.setItem(LOW_FUEL_THRESHOLD_KEY, String(Number(data.lowFuelThreshold)));
+                updatePushStatusUi();
+              }
               if (changed) {
                 logSync('Zaktualizowano pojazdy / dziennik serwisowy z chmury.');
                 saveLocalCache();
@@ -2184,6 +2505,7 @@
           serviceLogs: state.serviceLogs,
           userPhotos: state.userPhotos || {},
           pinCode: getActivePin(),
+          lowFuelThreshold: getLowFuelThreshold(),
           users: USERS,
           capacity: TANK_CAPACITY,
           updatedAt: Date.now()
@@ -2239,6 +2561,7 @@
           serviceLogs: state.serviceLogs,
           userPhotos: state.userPhotos || {},
           pinCode: getActivePin(),
+          lowFuelThreshold: getLowFuelThreshold(),
           users: USERS,
           capacity: TANK_CAPACITY,
           updatedAt: Date.now()
@@ -2366,7 +2689,42 @@
 
       const fill = document.getElementById('tankProgressFill');
       fill.style.width = `${pct}%`;
-      fill.classList.toggle('low', pct <= 20);
+      const isLowFuel = stats.currentLiters <= getLowFuelThreshold() || pct <= 20;
+      fill.classList.toggle('low', isLowFuel);
+
+      const innerTop = 26;
+      const innerHeight = 122;
+      const ratio = Math.max(0, Math.min(1, stats.currentLiters / TANK_CAPACITY));
+      const liquidHeight = ratio * innerHeight;
+      const liquidY = innerTop + (innerHeight - liquidHeight);
+
+      const liquidRect = document.getElementById('tankLiquidRect');
+      const waveSurface = document.getElementById('tankWaveSurface');
+      const svgPctText = document.getElementById('tankSvgPctText');
+      const summaryEl = document.getElementById('visualTankSummary');
+      const freeEl = document.getElementById('visualTankFreeSpace');
+
+      if (liquidRect) {
+        liquidRect.setAttribute('y', String(liquidY));
+        liquidRect.setAttribute('height', String(Math.max(0, liquidHeight)));
+        liquidRect.setAttribute('fill', isLowFuel ? 'url(#fuelGradLow)' : 'url(#fuelGradNormal)');
+      }
+      if (waveSurface) {
+        const wy = Math.max(innerTop + 1, liquidY);
+        waveSurface.setAttribute('d', `M 10 ${wy} Q 22 ${wy - 4} 34 ${wy} T 58 ${wy} T 82 ${wy} T 106 ${wy} L 114 ${wy + 8} L 10 ${wy + 8} Z`);
+        waveSurface.setAttribute('fill', isLowFuel ? '#fca5a5' : '#fde68a');
+        waveSurface.style.display = liquidHeight > 2 ? 'block' : 'none';
+      }
+      if (svgPctText) {
+        svgPctText.textContent = `${pct}%`;
+      }
+      if (summaryEl) {
+        summaryEl.innerHTML = `Wypełnienie: <strong>${stats.currentLiters.toFixed(1)} L</strong> z ${TANK_CAPACITY} L`;
+      }
+      if (freeEl) {
+        const freeL = Math.max(0, TANK_CAPACITY - stats.currentLiters);
+        freeEl.innerHTML = `Wolne miejsce: <strong>${freeL.toFixed(1)} L</strong>`;
+      }
 
       document.getElementById('avgPriceLabel').textContent = `Śr. cena ON: ${stats.avgPrice.toFixed(2)} zł/L`;
       if (stats.lastAudit) {
@@ -2381,6 +2739,7 @@
 
       document.getElementById('auditTheoreticalDisplay').value = `${stats.currentLiters.toFixed(1)} L`;
       document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('pl-PL');
+      checkAndTriggerLowFuelAlert(stats.currentLiters);
     }
 
     let pendingPhotoUserName = null;
@@ -3492,7 +3851,7 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v32',
+        version: 'v34',
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
@@ -3758,7 +4117,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v32</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v32</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v34</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v34</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -3772,6 +4131,7 @@
 
     // Boot
     initPinGate();
+    updatePushStatusUi();
     renderDeliverySplits();
     renderAll();
     initRealtimeSync();
