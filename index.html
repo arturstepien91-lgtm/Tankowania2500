@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v35 — Synchronizacja Live</title>
+  <title>Tankowania2500 v36 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -1286,7 +1286,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v35</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v36</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1406,6 +1406,7 @@
       </div>
       <div class="tank-meta">
         <span id="avgPriceLabel">Śr. cena ON: — zł/L</span>
+        <span id="lastDeliveryLabel">Ostatnia dostawa: brak</span>
         <span id="lastBagnetLabel">Ostatni bagnet: brak</span>
       </div>
       <div id="lowFuelAlertBanner" class="alert alert-danger hidden" style="margin-bottom:10px; padding:9px 12px; justify-content:space-between; align-items:center;">
@@ -1452,7 +1453,8 @@
 
         <div class="form-group">
           <label for="refuelCounter" id="refuelCounterLabel">Licznik (km / mth)</label>
-          <input type="number" id="refuelCounter" step="0.1" inputmode="decimal" placeholder="np. 291400" />
+          <input type="number" id="refuelCounter" step="0.1" inputmode="decimal" placeholder="np. 291400" oninput="checkCounterSanityLive()" />
+          <div id="counterWarningBanner" class="alert alert-warning hidden" style="margin-top:7px; margin-bottom:0; padding:8px 10px; font-size:12px;"></div>
         </div>
 
         <div id="ocrStatusBox" class="alert alert-info hidden"></div>
@@ -1550,6 +1552,12 @@
         <div class="card-title">
           <span>📋 Historia operacji</span>
           <button type="button" class="btn btn-secondary btn-sm" onclick="exportToExcel()">📥 Eksport Excel</button>
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+          <button type="button" class="btn btn-primary btn-sm" id="periodBtn-all" onclick="setHistoryPeriod('all')">Wszystkie</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="periodBtn-today" onclick="setHistoryPeriod('today')">Dzisiaj</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="periodBtn-month" onclick="setHistoryPeriod('month')">Ten miesiąc</button>
         </div>
 
         <div class="row-2" style="margin-bottom:8px;">
@@ -1853,6 +1861,57 @@
     </div>
   </div>
 
+  <!-- Modal: Edit Existing Operation -->
+  <div class="modal-backdrop" id="editOpModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <h3 class="card-title" style="margin:0;" id="editOpModalTitle">✏️ Edytuj wpis</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('editOpModal')">✕</button>
+      </div>
+      <input type="hidden" id="editOpId" />
+      <div id="editOpRefuelFields">
+        <div class="form-group">
+          <label for="editOpUser">Osoba</label>
+          <select id="editOpUser"></select>
+        </div>
+        <div class="form-group">
+          <label for="editOpVehicle">Pojazd / maszyna</label>
+          <select id="editOpVehicle"></select>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label for="editOpLiters">Litry (L)</label>
+            <input type="number" id="editOpLiters" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="form-group">
+            <label for="editOpCounter">Licznik (km / mth)</label>
+            <input type="number" id="editOpCounter" step="0.1" inputmode="decimal" />
+          </div>
+        </div>
+      </div>
+      <div id="editOpDeliveryAuditFields" class="hidden">
+        <div class="row-2">
+          <div class="form-group">
+            <label for="editOpMainLiters" id="editOpMainLitersLabel">Litry (L)</label>
+            <input type="number" id="editOpMainLiters" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="form-group" id="editOpPriceGroup">
+            <label for="editOpPrice">Cena (zł/L)</label>
+            <input type="number" id="editOpPrice" step="0.01" inputmode="decimal" />
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="editOpNote">Notatka</label>
+        <input type="text" id="editOpNote" />
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeModal('editOpModal')">Anuluj</button>
+        <button type="button" class="btn btn-green" style="flex:1;" onclick="saveEditedOperation()">Zapisz zmiany</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Easter Egg Snupeusz Studio -->
   <div class="modal-backdrop" id="snupeuszModal">
     <div class="modal-box" style="text-align:center; border-color: var(--accent);">
@@ -1866,7 +1925,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v35 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v36 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1878,7 +1937,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v35",
+        name: "Tankowania2500 v36",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -2157,7 +2216,7 @@
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v35';
+    const STORAGE_KEY = 'zbiornik_on_2500_v36';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -2739,6 +2798,23 @@
       }
 
       document.getElementById('avgPriceLabel').textContent = `Śr. cena ON: ${stats.avgPrice.toFixed(2)} zł/L`;
+      const deliveriesSorted = [...state.operations]
+        .filter(op => op.type === 'delivery')
+        .sort((a, b) => b.timestamp - a.timestamp);
+      const lastDelEl = document.getElementById('lastDeliveryLabel');
+      if (lastDelEl) {
+        if (deliveriesSorted.length) {
+          const ld = deliveriesSorted[0];
+          const dStr = new Date(ld.timestamp).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+          const refuelsAfterDelivery = state.operations
+            .filter(op => op.type === 'refuel' && op.timestamp >= ld.timestamp)
+            .reduce((s, op) => s + Number(op.liters || 0), 0);
+          const leftFromBatch = Math.max(0, Number(ld.liters || 0) - refuelsAfterDelivery);
+          lastDelEl.textContent = `Ostatnia dostawa (${dStr}): ${Number(ld.liters).toFixed(0)} L (zostało ~${leftFromBatch.toFixed(0)} L)`;
+        } else {
+          lastDelEl.textContent = `Ostatnia dostawa: brak`;
+        }
+      }
       if (stats.lastAudit) {
         const d = new Date(stats.lastAudit.timestamp).toLocaleDateString('pl-PL');
         const diff = Number(stats.lastAudit.diffLiters || 0);
@@ -2865,13 +2941,13 @@
       if (prevFilter) filterSel.value = prevFilter;
 
       srvSel.innerHTML = optionsHtml;
-      onVehicleChange();
+      onVehicleChange(); checkCounterSanityLive();
     }
 
     function selectVehicleTile(vehId) {
       const sel = document.getElementById('refuelVehicle');
       sel.value = vehId;
-      onVehicleChange();
+      onVehicleChange(); checkCounterSanityLive();
     }
 
     function onVehicleChange() {
@@ -2940,6 +3016,42 @@
       if (mode === 'delivery' && !document.getElementById('deliveryUserSplits').innerHTML.trim()) {
         renderDeliverySplits();
       }
+    }
+
+        function checkCounterSanityLive() {
+      const banner = document.getElementById('counterWarningBanner');
+      const sel = document.getElementById('refuelVehicle');
+      const inp = document.getElementById('refuelCounter');
+      if (!banner || !sel || !inp) return;
+
+      const veh = state.vehicles.find(v => v.id === sel.value);
+      const val = parseFloat(inp.value);
+      if (!veh || isNaN(val) || val <= 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const unit = veh.type === 'tractor' ? 'mth' : 'km';
+      const cur = Number(veh.counter || 0);
+
+      if (cur > 0) {
+        if (val < cur * 0.5) {
+          banner.innerHTML = `⚠️ <strong>Podejrzanie niski licznik:</strong> wpisano <strong>${val} ${unit}</strong>, a obecny licznik to <strong>${cur} ${unit}</strong> (czy nie brakuje zera?).`;
+          banner.classList.remove('hidden');
+          return;
+        }
+        if (val < cur) {
+          banner.innerHTML = `⚠️ <strong>Licznik mniejszy niż zapisany:</strong> wpisano <strong>${val} ${unit}</strong> (obecnie <strong>${cur} ${unit}</strong>).`;
+          banner.classList.remove('hidden');
+          return;
+        }
+        if (val > cur * 1.4 && (val - cur) > (veh.type === 'tractor' ? 200 : 8000)) {
+          banner.innerHTML = `⚠️ <strong>Bardzo duży skok licznika:</strong> wpisano <strong>${val} ${unit}</strong> (obecnie <strong>${cur} ${unit}</strong>). Sprawdź czy nie ma dodatkowego zera!`;
+          banner.classList.remove('hidden');
+          return;
+        }
+      }
+      banner.classList.add('hidden');
     }
 
     async function submitRefuel() {
@@ -3190,13 +3302,32 @@
     // =========================================================
     // 8. History, Filtering & Excel Export
     // =========================================================
+    let activeHistoryPeriod = 'all';
+
+    function setHistoryPeriod(period) {
+      activeHistoryPeriod = period;
+      ['all', 'today', 'month'].forEach(p => {
+        const btn = document.getElementById(`periodBtn-${p}`);
+        if (btn) {
+          btn.className = p === period ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+        }
+      });
+      renderHistory();
+    }
+
     function getFilteredOperations() {
       const type = document.getElementById('filterType').value;
       const user = document.getElementById('filterUser').value;
       const vehId = document.getElementById('filterVehicle').value;
       const search = document.getElementById('filterSearch').value.trim().toLowerCase();
 
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
       return state.operations.filter(op => {
+        if (activeHistoryPeriod === 'today' && Number(op.timestamp || 0) < startOfToday) return false;
+        if (activeHistoryPeriod === 'month' && Number(op.timestamp || 0) < startOfMonth) return false;
         if (type !== 'all' && op.type !== type) return false;
         if (user !== 'all' && op.user !== user) return false;
         if (vehId !== 'all' && op.vehicleId !== vehId) return false;
@@ -3240,7 +3371,10 @@
                   <span class="badge badge-refuel">Tankowanie</span>
                   <strong style="margin-left:6px;">${op.user}</strong> • ${op.vehicleName}
                 </div>
-                <button class="btn-danger-ghost" onclick="deleteOperation('${op.id}')">Usuń</button>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="openEditOperationModal('${op.id}')">Edytuj</button>
+                  <button class="btn-danger-ghost" onclick="deleteOperation('${op.id}')">Usuń</button>
+                </div>
               </div>
               <div class="history-main">-${Number(op.liters).toFixed(1)} L ${op.counter ? `<span style="font-size:12px; color:var(--text-muted); font-weight:600;">(licznik: ${op.counter})</span>` : ''}</div>
               <div class="history-sub">${dateStr}${op.note ? ' • ' + escapeHtml(op.note) : ''}</div>
@@ -3259,7 +3393,10 @@
                   <span class="badge badge-delivery">Dostawa ON</span>
                   <strong style="margin-left:6px;">+${Number(op.liters).toFixed(1)} L</strong> (${Number(op.pricePerLiter).toFixed(2)} zł/L)
                 </div>
-                <button class="btn-danger-ghost" onclick="deleteOperation('${op.id}')">Usuń</button>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="openEditOperationModal('${op.id}')">Edytuj</button>
+                  <button class="btn-danger-ghost" onclick="deleteOperation('${op.id}')">Usuń</button>
+                </div>
               </div>
               <div class="history-main" style="color:var(--green);">Wartość: ${Number(op.totalPln).toFixed(2)} zł</div>
               <div class="history-sub">${dateStr}${splitSummary ? '<br>Limity: ' + splitSummary : ''}${op.note ? '<br>' + escapeHtml(op.note) : ''}</div>
@@ -3275,7 +3412,10 @@
                   <span class="badge badge-delivery">Dopłata limitu</span>
                   <strong style="margin-left:6px;">${op.user}</strong>
                 </div>
-                <button class="btn-danger-ghost" onclick="deleteOperation('${op.id}')">Usuń</button>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="openEditOperationModal('${op.id}')">Edytuj</button>
+                  <button class="btn-danger-ghost" onclick="deleteOperation('${op.id}')">Usuń</button>
+                </div>
               </div>
               <div class="history-main" style="color:var(--green);">+${Number(op.liters).toFixed(1)} L (${Number(op.paidPln).toFixed(2)} zł)</div>
               <div class="history-sub">${dateStr}${op.note ? ' • ' + escapeHtml(op.note) : ''}</div>
@@ -3292,7 +3432,10 @@
                   <span class="badge badge-audit">Audyt Bagnetu</span>
                   <strong style="margin-left:6px;">${op.user}</strong>
                 </div>
-                <button class="btn-danger-ghost" onclick="deleteOperation('${op.id}')">Usuń</button>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="openEditOperationModal('${op.id}')">Edytuj</button>
+                  <button class="btn-danger-ghost" onclick="deleteOperation('${op.id}')">Usuń</button>
+                </div>
               </div>
               <div class="history-main">Pomiar: ${op.measuredLiters} L <span style="font-size:12px; color:var(--text-muted);">(różnica: ${sign}${op.diffLiters} L)</span></div>
               <div class="history-sub">${dateStr} • ${op.appliedCorrection ? 'Skorygowano stan zbiornika' : 'Tylko kontrola'}${op.note ? ' • ' + escapeHtml(op.note) : ''}</div>
@@ -3301,6 +3444,110 @@
         }
         return '';
       }).join('');
+    }
+
+        function openEditOperationModal(id) {
+      const op = state.operations.find(o => o.id === id);
+      if (!op) return;
+
+      document.getElementById('editOpId').value = op.id;
+      document.getElementById('editOpNote').value = op.note || '';
+
+      const refuelBox = document.getElementById('editOpRefuelFields');
+      const delAuditBox = document.getElementById('editOpDeliveryAuditFields');
+      const priceGroup = document.getElementById('editOpPriceGroup');
+
+      if (op.type === 'refuel') {
+        refuelBox.classList.remove('hidden');
+        delAuditBox.classList.add('hidden');
+        document.getElementById('editOpModalTitle').textContent = '✏️ Edytuj tankowanie';
+        document.getElementById('editOpUser').innerHTML = USERS.map(u => `<option value="${u}">${u}</option>`).join('');
+        document.getElementById('editOpUser').value = op.user || USERS[0];
+        document.getElementById('editOpVehicle').innerHTML = state.vehicles.map(v => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('');
+        const matched = state.vehicles.find(v => v.id === op.vehicleId || v.name === op.vehicleName);
+        document.getElementById('editOpVehicle').value = matched ? matched.id : (state.vehicles[0] ? state.vehicles[0].id : '');
+        document.getElementById('editOpLiters').value = Number(op.liters || 0);
+        document.getElementById('editOpCounter').value = op.counter ? Number(op.counter) : '';
+      } else if (op.type === 'delivery') {
+        refuelBox.classList.add('hidden');
+        delAuditBox.classList.remove('hidden');
+        priceGroup.classList.remove('hidden');
+        document.getElementById('editOpModalTitle').textContent = '✏️ Edytuj dostawę ON';
+        document.getElementById('editOpMainLitersLabel').textContent = 'Ilość dostawy (L)';
+        document.getElementById('editOpMainLiters').value = Number(op.liters || 0);
+        document.getElementById('editOpPrice').value = Number(op.pricePerLiter || 0);
+      } else if (op.type === 'audit') {
+        refuelBox.classList.add('hidden');
+        delAuditBox.classList.remove('hidden');
+        priceGroup.classList.add('hidden');
+        document.getElementById('editOpModalTitle').textContent = '✏️ Edytuj audyt bagnetu';
+        document.getElementById('editOpMainLitersLabel').textContent = 'Pomiar bagnetem (L)';
+        document.getElementById('editOpMainLiters').value = Number(op.measuredLiters ?? op.liters ?? 0);
+      } else {
+        refuelBox.classList.add('hidden');
+        delAuditBox.classList.remove('hidden');
+        priceGroup.classList.remove('hidden');
+        document.getElementById('editOpModalTitle').textContent = '✏️ Edytuj dopłatę';
+        document.getElementById('editOpMainLitersLabel').textContent = 'Litry (L)';
+        document.getElementById('editOpMainLiters').value = Number(op.liters || 0);
+        document.getElementById('editOpPrice').value = Number(op.pricePerLiter || 0);
+      }
+
+      document.getElementById('editOpModal').classList.add('open');
+    }
+
+    async function saveEditedOperation() {
+      const id = document.getElementById('editOpId').value;
+      const op = state.operations.find(o => o.id === id);
+      if (!op) return;
+
+      const note = document.getElementById('editOpNote').value.trim();
+      op.note = note;
+
+      if (op.type === 'refuel') {
+        const liters = parseFloat(document.getElementById('editOpLiters').value);
+        const counterVal = parseFloat(document.getElementById('editOpCounter').value);
+        const vehId = document.getElementById('editOpVehicle').value;
+        const veh = state.vehicles.find(v => v.id === vehId);
+
+        if (!liters || liters <= 0) return showToast('Podaj poprawną ilość litrów!');
+        op.user = document.getElementById('editOpUser').value;
+        if (veh) {
+          op.vehicleId = veh.id;
+          op.vehicleName = veh.name;
+          if (!isNaN(counterVal) && counterVal > 0 && counterVal > Number(veh.counter || 0)) {
+            veh.counter = counterVal;
+          }
+        }
+        op.liters = Number(liters.toFixed(2));
+        op.counter = (!isNaN(counterVal) && counterVal > 0) ? counterVal : null;
+      } else if (op.type === 'delivery') {
+        const liters = parseFloat(document.getElementById('editOpMainLiters').value);
+        const price = parseFloat(document.getElementById('editOpPrice').value);
+        if (!liters || liters <= 0 || !price || price <= 0) return showToast('Podaj litry i cenę za litr!');
+        op.liters = Number(liters.toFixed(2));
+        op.pricePerLiter = Number(price.toFixed(2));
+        op.totalPln = Number((liters * price).toFixed(2));
+      } else if (op.type === 'audit') {
+        const measured = parseFloat(document.getElementById('editOpMainLiters').value);
+        if (isNaN(measured) || measured < 0 || measured > TANK_CAPACITY) return showToast('Podaj poprawny pomiar bagnetem!');
+        op.measuredLiters = Number(measured.toFixed(1));
+        op.liters = op.measuredLiters;
+        op.diffLiters = Number((op.measuredLiters - Number(op.theoreticalLiters || 0)).toFixed(1));
+      } else {
+        const liters = parseFloat(document.getElementById('editOpMainLiters').value);
+        const price = parseFloat(document.getElementById('editOpPrice').value) || getAverageFuelPrice();
+        if (!liters || liters <= 0) return showToast('Podaj poprawną ilość litrów!');
+        op.liters = Number(liters.toFixed(2));
+        op.pricePerLiter = Number(price.toFixed(2));
+        op.paidPln = Number((liters * price).toFixed(2));
+      }
+
+      closeModal('editOpModal');
+      renderAll();
+      await pushOperationToCloud(op);
+      if (op.type === 'refuel') await pushSettingsToCloud();
+      showToast('Zapisano zmiany we wpisie!');
     }
 
     async function deleteOperation(id) {
@@ -3372,6 +3619,22 @@
         byUser[u] = (byUser[u] || 0) + Number(op.liters || 0);
       });
 
+      const withCounters = [...refuels]
+        .filter(r => Number(r.counter) > 0 && Number(r.liters) > 0)
+        .sort((a, b) => a.timestamp - b.timestamp);
+
+      let lastIntervalRate = 0;
+      let lastIntervalDeltaCounter = 0;
+      if (withCounters.length >= 2) {
+        const prev = withCounters[withCounters.length - 2];
+        const curr = withCounters[withCounters.length - 1];
+        const dc = Number(curr.counter) - Number(prev.counter);
+        if (dc > 0) {
+          lastIntervalDeltaCounter = dc;
+          lastIntervalRate = (Number(curr.liters) / dc) * (veh.type === 'tractor' ? 1 : 100);
+        }
+      }
+
       return {
         refuels,
         totalLiters,
@@ -3380,6 +3643,8 @@
         maxCounter,
         span,
         avgPer100OrHr,
+        lastIntervalRate,
+        lastIntervalDeltaCounter,
         byUser
       };
     }
@@ -3475,6 +3740,7 @@
         </div>
         <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px; font-size:12px;">
           <div><strong>${rateLabel}:</strong> ${st.avgPer100OrHr > 0 ? st.avgPer100OrHr.toFixed(2) + ' L' : 'brak wystarczających liczników'}</div>
+          <div style="margin-top:4px;"><strong>Ostatni odcinek (${unit}):</strong> ${st.lastIntervalRate > 0 ? st.lastIntervalRate.toFixed(2) + ' L (' + st.lastIntervalDeltaCounter + ' ' + unit + ')' : 'brak drugiego wpisu z licznikiem'}</div>
           <div style="margin-top:4px;"><strong>Przebieg w wpisach:</strong> ${st.span > 0 ? st.span + ' ' + unit + ' (' + st.minCounter + ' → ' + st.maxCounter + ')' : '—'}</div>
         </div>
         <div style="margin-bottom:12px;">
@@ -3987,7 +4253,7 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v35',
+        version: 'v36',
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
@@ -4253,7 +4519,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v35</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v35</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v36</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v36</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
