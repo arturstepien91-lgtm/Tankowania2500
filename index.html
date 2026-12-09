@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v40 — Synchronizacja Live</title>
+  <title>Tankowania2500 v41 — Elastyczne Limity & Statystyki PRO</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -1335,7 +1335,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v40</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v41</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1483,7 +1483,7 @@
           <div class="user-chips" id="refuelUserChips"></div>
         </div>
 
-        <div id="limitWarningBanner" class="alert alert-danger hidden"></div>
+        <div id="limitWarningBanner" class="alert alert-info hidden"></div>
 
         <div class="form-group">
           <label for="refuelVehicle">Wybierz pojazd / maszynę (duże kafelki)</label>
@@ -1646,23 +1646,31 @@
     <section id="tab-settlements" class="hidden">
       <div class="card">
         <div class="card-title">
-          <span>🚜 Statystyki pojazdów (kliknij aby zobaczyć)</span>
-          <button type="button" class="btn btn-blue btn-sm" style="width:auto;" onclick="openChartsModal('all')">📊 Wykresy i eksport</button>
+          <span>📈 Analityka zbiornika i prognoza zapasu</span>
+          <button type="button" class="btn btn-blue btn-sm" style="width:auto;" onclick="openChartsModal('all')">📊 Wykresy PRO</button>
+        </div>
+        <div id="tankAnalyticsOverview"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🚜 Statystyki i spalanie pojazdów</span>
+          <button type="button" class="btn btn-secondary btn-sm" style="width:auto;" onclick="openChartsModal('rates')">📉 Wykres spalania</button>
         </div>
         <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
-          Dotknij dowolny pojazd, aby zobaczyć szczegóły, albo otwórz zbiorcze wykresy i wyeksportuj statystyki do pliku.
+          Dotknij dowolny pojazd, aby zobaczyć spalanie w czasie (<strong>L/100 km</strong> lub <strong>L/mth</strong>), koszt pracy oraz historię odcinków.
         </p>
         <div id="vehicleStatsList"></div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>💰 Limity i rozliczenia użytkowników</span>
+          <span>💰 Elastyczne salda i dopłaty użytkowników</span>
           <button type="button" class="btn btn-secondary btn-sm" onclick="openTopupModal()">+ Dopłata</button>
         </div>
         <input type="file" id="userPhotoInput" accept="image/*" class="hidden" onchange="handleUserPhotoUpload(event)" />
         <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
-          Indywidualne limity paliwa wyliczane na podstawie wpłat do dostaw oraz pobranego ON.
+          Limit nie blokuje tankowania — zejście poniżej 0 L automatycznie wylicza kwotę <strong>do dopłaty (PLN)</strong> do wspólnej puli.
         </p>
         <div id="settlementsList"></div>
       </div>
@@ -1879,9 +1887,15 @@
       </div>
 
       <div class="stats-toolbar">
-        <select id="chartScopeSelect" style="flex:1; min-width:160px; padding:8px 10px; font-size:13px;" onchange="redrawChartsModal()"></select>
-        <button type="button" class="btn btn-green btn-sm" onclick="exportChartPng()">🖼️ Wykres PNG</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="exportStatsHtmlReport()">🌐 Raport HTML</button>
+        <select id="chartScopeSelect" style="flex:1; min-width:150px; padding:8px 10px; font-size:13px;" onchange="redrawChartsModal()"></select>
+        <select id="chartPeriodSelect" style="min-width:115px; padding:8px 10px; font-size:13px;" onchange="redrawChartsModal()">
+          <option value="all">Cały okres</option>
+          <option value="30d">Ostatnie 30 dni</option>
+          <option value="90d">Ostatnie 90 dni</option>
+          <option value="year">Ten rok</option>
+        </select>
+        <button type="button" class="btn btn-green btn-sm" onclick="exportChartPng()">🖼️ PNG</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="exportStatsHtmlReport()">🌐 Raport</button>
       </div>
 
       <div class="chart-canvas-wrap">
@@ -1974,7 +1988,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v40 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v41 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1986,7 +2000,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v40",
+        name: "Tankowania2500 v41",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -3277,12 +3291,16 @@
       const photos = state.userPhotos || {};
       container.innerHTML = USERS.map(u => {
         const rem = balances[u].remainingLiters;
+        const remPln = balances[u].remainingPln;
         const isNeg = rem < -0.05;
         const active = u === selectedRefuelUser ? 'active' : '';
         const overClass = isNeg ? 'over-limit' : '';
         const mediaHtml = photos[u]
           ? `<img src="${photos[u]}" class="user-tile-img" alt="${escapeHtml(u)}" />`
           : `<div class="user-tile-img">👤</div>`;
+        const subBal = isNeg
+          ? `${rem.toFixed(1)} L <span style="font-size:10px; opacity:0.9;">(dopł. ${Math.abs(remPln).toFixed(0)} zł)</span>`
+          : `+${rem.toFixed(1)} L`;
         return `
           <div class="user-chip ${active} ${overClass}" onclick="onUserChipClick('${u}')">
             ${mediaHtml}
@@ -3290,7 +3308,7 @@
               <div class="user-chip-name">${u}</div>
               <span style="font-size:10px; color:#93c5fd; font-weight:800;">📊</span>
             </div>
-            <div class="user-chip-bal ${isNeg ? 'neg' : ''}">${rem >= 0 ? '+' : ''}${rem.toFixed(1)} L</div>
+            <div class="user-chip-bal ${isNeg ? 'neg' : ''}">${subBal}</div>
           </div>
         `;
       }).join('');
@@ -3357,10 +3375,12 @@
         return;
       }
 
+      const avgPrice = getAverageFuelPrice();
       const afterRefuel = userBal.remainingLiters - enteredLiters;
       if (afterRefuel < -0.05) {
-        const over = Math.abs(afterRefuel).toFixed(1);
-        banner.innerHTML = `🚨 <div><strong>Przekroczono limit (${selectedRefuelUser}):</strong> Dostępne <strong>${userBal.remainingLiters.toFixed(1)} L</strong>, po tym wpisie będzie <strong>${afterRefuel.toFixed(1)} L</strong> (poza limitem o <strong>${over} L</strong>). Tankowanie można zapisać normalnie.</div>`;
+        const overL = Math.abs(afterRefuel);
+        const topupPln = overL * avgPrice;
+        banner.innerHTML = `💳 <div><strong>Rozliczenie salda (${selectedRefuelUser}):</strong> Tankujesz normalnie bez blokady. Po tym wpisie saldo wyniesie <strong>-${overL.toFixed(1)} L</strong> (szacowana dopłata do puli: <strong>${topupPln.toFixed(0)} zł</strong> przy cenie ${avgPrice.toFixed(2)} zł/L).</div>`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
@@ -4048,8 +4068,63 @@
     }
 
     // =========================================================
-    // 9. Settlements & Per-User Limits
+    // 9. Settlements, Flexible Top-up Balances & Advanced Stats
     // =========================================================
+    function getIntervalConsumptionSeries(veh) {
+      const refuelsAsc = state.operations
+        .filter(op => op.type === 'refuel' && (op.vehicleId === veh.id || op.vehicleName === veh.name))
+        .sort((a, b) => a.timestamp - b.timestamp);
+
+      const unit = veh.type === 'tractor' ? 'mth' : 'km';
+      const mult = veh.type === 'tractor' ? 1 : 100;
+      const avgPrice = getAverageFuelPrice();
+      const intervals = [];
+
+      let prevWithCounter = null;
+      let litersSincePrev = 0;
+
+      for (const op of refuelsAsc) {
+        const l = Number(op.liters || 0);
+        const c = Number(op.counter || 0);
+
+        if (!prevWithCounter) {
+          if (c > 0) {
+            prevWithCounter = op;
+            litersSincePrev = 0;
+          }
+          continue;
+        }
+
+        litersSincePrev += l;
+        if (c > 0) {
+          const delta = c - Number(prevWithCounter.counter);
+          if (delta > 0 && litersSincePrev > 0) {
+            const rate = (litersSincePrev / delta) * mult;
+            // Wykrywanie podejrzanych odczytów (literówka przy liczniku)
+            const isOutlier = veh.type === 'tractor'
+              ? (rate > 45 || rate < 0.8)
+              : (rate > 32 || rate < 2.5);
+            intervals.push({
+              timestamp: op.timestamp,
+              fromCounter: Number(prevWithCounter.counter),
+              toCounter: c,
+              deltaCounter: delta,
+              liters: litersSincePrev,
+              rate,
+              costPerUnit: rate * avgPrice,
+              user: op.user || '',
+              note: op.note || '',
+              isOutlier
+            });
+          }
+          prevWithCounter = op;
+          litersSincePrev = 0;
+        }
+      }
+
+      return intervals;
+    }
+
     function getVehicleStats(veh) {
       const refuels = state.operations
         .filter(op => op.type === 'refuel' && (op.vehicleId === veh.id || op.vehicleName === veh.name))
@@ -4067,29 +4142,38 @@
       const minCounter = counters.length ? Math.min(...counters) : 0;
       const maxCounter = counters.length ? Math.max(...counters) : 0;
       const span = (maxCounter > minCounter && minCounter > 0) ? (maxCounter - minCounter) : 0;
-      const avgPer100OrHr = span > 0 ? (totalLiters / span) * (veh.type === 'tractor' ? 1 : 100) : 0;
+
+      const intervals = getIntervalConsumptionSeries(veh);
+      const validIntervals = intervals.filter(i => !i.isOutlier);
+
+      // Liczymy średnią ważoną z czystych odcinków (sumL / sumDelta * mult)
+      let avgPer100OrHr = 0;
+      if (validIntervals.length > 0) {
+        const sumL = validIntervals.reduce((s, i) => s + i.liters, 0);
+        const sumD = validIntervals.reduce((s, i) => s + i.deltaCounter, 0);
+        avgPer100OrHr = sumD > 0 ? (sumL / sumD) * (veh.type === 'tractor' ? 1 : 100) : 0;
+      } else if (span > 0) {
+        avgPer100OrHr = (totalLiters / span) * (veh.type === 'tractor' ? 1 : 100);
+      }
+
+      // Średnia z ostatnich 3 czystych odcinków (aktualna kondycja maszyny)
+      let recent3Rate = 0;
+      if (validIntervals.length > 0) {
+        const last3 = validIntervals.slice(-3);
+        const sL = last3.reduce((s, i) => s + i.liters, 0);
+        const sD = last3.reduce((s, i) => s + i.deltaCounter, 0);
+        recent3Rate = sD > 0 ? (sL / sD) * (veh.type === 'tractor' ? 1 : 100) : 0;
+      }
+
+      const lastInterval = intervals.length ? intervals[intervals.length - 1] : null;
+      const lastIntervalRate = lastInterval ? lastInterval.rate : 0;
+      const lastIntervalDeltaCounter = lastInterval ? lastInterval.deltaCounter : 0;
 
       const byUser = {};
       refuels.forEach(op => {
         const u = op.user || 'Nieznany';
         byUser[u] = (byUser[u] || 0) + Number(op.liters || 0);
       });
-
-      const withCounters = [...refuels]
-        .filter(r => Number(r.counter) > 0 && Number(r.liters) > 0)
-        .sort((a, b) => a.timestamp - b.timestamp);
-
-      let lastIntervalRate = 0;
-      let lastIntervalDeltaCounter = 0;
-      if (withCounters.length >= 2) {
-        const prev = withCounters[withCounters.length - 2];
-        const curr = withCounters[withCounters.length - 1];
-        const dc = Number(curr.counter) - Number(prev.counter);
-        if (dc > 0) {
-          lastIntervalDeltaCounter = dc;
-          lastIntervalRate = (Number(curr.liters) / dc) * (veh.type === 'tractor' ? 1 : 100);
-        }
-      }
 
       return {
         refuels,
@@ -4099,10 +4183,152 @@
         maxCounter,
         span,
         avgPer100OrHr,
+        recent3Rate,
+        costPerRateUnit: avgPer100OrHr * avgPrice,
         lastIntervalRate,
         lastIntervalDeltaCounter,
+        intervals,
+        outlierCount: intervals.filter(i => i.isOutlier).length,
         byUser
       };
+    }
+
+    function getGlobalAnalyticsSummary() {
+      const tank = calculateTankStats();
+      const now = Date.now();
+      const dayMs = 86400000;
+      const refuels = state.operations.filter(op => op.type === 'refuel');
+      const deliveries = state.operations
+        .filter(op => op.type === 'delivery' && Number(op.liters) > 0)
+        .sort((a, b) => a.timestamp - b.timestamp);
+
+      // Tempo zużycia z ostatnich 30 dni (lub z całego okresu jeśli krótszy)
+      const refuels30d = refuels.filter(op => (now - op.timestamp) <= 30 * dayMs);
+      const liters30d = refuels30d.reduce((s, op) => s + Number(op.liters || 0), 0);
+      const dailyBurn30d = liters30d / 30;
+      const estimatedDaysLeft = dailyBurn30d > 0.2 ? Math.round(tank.currentLiters / dailyBurn30d) : null;
+
+      // Podział Rolnicze (ciągniki/kombajny) vs Transport/Osobowe
+      const tractorVehIds = new Set(state.vehicles.filter(v => v.type === 'tractor').map(v => v.id));
+      const tractorVehNames = new Set(state.vehicles.filter(v => v.type === 'tractor').map(v => v.name));
+      let agroLiters = 0;
+      let roadLiters = 0;
+      refuels.forEach(op => {
+        if (tractorVehIds.has(op.vehicleId) || tractorVehNames.has(op.vehicleName)) {
+          agroLiters += Number(op.liters || 0);
+        } else {
+          roadLiters += Number(op.liters || 0);
+        }
+      });
+
+      // Półrocza pod zwrot akcyzy rolniczej (I: 1 lut - 31 lip, II: 1 sie - 31 sty)
+      const curDate = new Date();
+      const y = curDate.getFullYear();
+      const m = curDate.getMonth(); // 0=sty, 1=lut ... 6=lip, 7=sie
+      let excisePeriodLabel = '';
+      let periodStart = 0;
+      let periodEnd = now;
+      if (m >= 1 && m <= 6) {
+        excisePeriodLabel = `I półrocze (01.02 – 31.07.${y})`;
+        periodStart = new Date(y, 1, 1).getTime();
+        periodEnd = new Date(y, 7, 1).getTime();
+      } else if (m >= 7) {
+        excisePeriodLabel = `II półrocze (01.08.${y} – 31.01.${y + 1})`;
+        periodStart = new Date(y, 7, 1).getTime();
+        periodEnd = new Date(y + 1, 1, 1).getTime();
+      } else {
+        excisePeriodLabel = `II półrocze (01.08.${y - 1} – 31.01.${y})`;
+        periodStart = new Date(y - 1, 7, 1).getTime();
+        periodEnd = new Date(y, 1, 1).getTime();
+      }
+
+      const agroExciseLiters = refuels
+        .filter(op => (tractorVehIds.has(op.vehicleId) || tractorVehNames.has(op.vehicleName)) && op.timestamp >= periodStart && op.timestamp < periodEnd)
+        .reduce((s, op) => s + Number(op.liters || 0), 0);
+
+      // Odchyłka z ostatniego audytu bagnetem
+      const auditDiff = tank.lastAudit ? Number(tank.lastAudit.diffLiters || 0) : null;
+      const fuelValuePln = tank.currentLiters * tank.avgPrice;
+
+      // Trend cenowy dostaw
+      const lastDel = deliveries.length ? deliveries[deliveries.length - 1] : null;
+      const prevDel = deliveries.length >= 2 ? deliveries[deliveries.length - 2] : null;
+      const priceDelta = (lastDel && prevDel) ? (Number(lastDel.pricePerLiter) - Number(prevDel.pricePerLiter)) : 0;
+
+      return {
+        tank,
+        liters30d,
+        dailyBurn30d,
+        estimatedDaysLeft,
+        agroLiters,
+        roadLiters,
+        excisePeriodLabel,
+        agroExciseLiters,
+        fuelValuePln,
+        auditDiff,
+        lastDel,
+        priceDelta,
+        deliveries
+      };
+    }
+
+    function renderTankAnalyticsOverview() {
+      const box = document.getElementById('tankAnalyticsOverview');
+      if (!box) return;
+      const a = getGlobalAnalyticsSummary();
+
+      const daysText = a.estimatedDaysLeft !== null
+        ? `~${a.estimatedDaysLeft} dni <span style="font-size:11px; color:var(--text-muted); font-weight:600;">(${a.dailyBurn30d.toFixed(1)} L/dzień)</span>`
+        : `brak ruchu <span style="font-size:11px; color:var(--text-muted); font-weight:600;">(${a.liters30d.toFixed(0)} L / 30d)</span>`;
+
+      const priceTrendHtml = a.lastDel
+        ? `${Number(a.lastDel.pricePerLiter).toFixed(2)} zł/L` + (a.priceDelta !== 0
+            ? ` <span style="font-size:11px; color:${a.priceDelta > 0 ? 'var(--red)' : 'var(--green)'};">(${a.priceDelta > 0 ? '+' : ''}${a.priceDelta.toFixed(2)} zł)</span>`
+            : '')
+        : `${a.tank.avgPrice.toFixed(2)} zł/L`;
+
+      const totalUsed = a.agroLiters + a.roadLiters;
+      const agroPct = totalUsed > 0 ? Math.round((a.agroLiters / totalUsed) * 100) : 0;
+
+      const auditBadge = a.auditDiff !== null
+        ? `<span class="badge ${Math.abs(a.auditDiff) <= 15 ? 'badge-ok' : 'badge-refuel'}">Bagnet: ${a.auditDiff >= 0 ? '+' : ''}${a.auditDiff.toFixed(1)} L</span>`
+        : `<span class="badge badge-audit">Bagnet: brak</span>`;
+
+      box.innerHTML = `
+        <div class="settlement-grid" style="margin-bottom:10px;">
+          <div>
+            <span>Zapas w zbiorniku</span>
+            <strong style="color:var(--accent);">${daysText}</strong>
+          </div>
+          <div>
+            <span>Wartość paliwa w zb.</span>
+            <strong>${a.fuelValuePln.toFixed(0)} zł</strong>
+          </div>
+          <div>
+            <span>Ostatnia cena dostawy</span>
+            <strong>${priceTrendHtml}</strong>
+          </div>
+        </div>
+
+        <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px; font-size:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+            <strong>🌾 Paliwo rolnicze (maszyny) vs 🚙 auta:</strong>
+            ${auditBadge}
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span>Maszyny rolnicze: <strong style="color:#6ee7b7;">${a.agroLiters.toFixed(1)} L (${agroPct}%)</strong></span>
+            <span>Auta / inne: <strong style="color:#93c5fd;">${a.roadLiters.toFixed(1)} L (${100 - agroPct}%)</strong></span>
+          </div>
+          <div style="height:8px; background:#0b1120; border-radius:99px; overflow:hidden; display:flex; margin-bottom:8px;">
+            <div style="width:${agroPct}%; background:var(--green);"></div>
+            <div style="width:${100 - agroPct}%; background:var(--blue);"></div>
+          </div>
+          <div style="border-top:1px solid var(--border); padding-top:6px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="color:var(--text-muted);">Pod akcyzę (${a.excisePeriodLabel}):</span>
+            <strong style="color:var(--accent);">${a.agroExciseLiters.toFixed(1)} L</strong>
+          </div>
+        </div>
+      `;
     }
 
     function renderVehicleStatsList() {
@@ -4112,20 +4338,25 @@
       box.innerHTML = state.vehicles.map(v => {
         const st = getVehicleStats(v);
         const unit = v.type === 'tractor' ? 'mth' : 'km';
+        const rateUnit = v.type === 'tractor' ? 'L/mth' : 'L/100km';
         const icon = v.type === 'tractor' ? '🚜' : '🚙';
         const thumb = v.photo
           ? `<img src="${v.photo}" class="veh-stat-thumb" alt="${escapeHtml(v.name)}" />`
           : `<div class="veh-stat-thumb">${icon}</div>`;
+
+        const ratePill = st.avgPer100OrHr > 0
+          ? `<span class="badge badge-ok" style="font-size:10px; padding:2px 6px;">Śr. ${st.avgPer100OrHr.toFixed(1)} ${rateUnit} (${st.costPerRateUnit.toFixed(0)} zł)</span>`
+          : `<span style="font-size:11px; color:var(--text-muted);">Dodaj min. 2 liczniki, aby policzyć spalanie</span>`;
 
         return `
           <div class="veh-stat-card" onclick="openVehicleStatsModal('${v.id}')">
             ${thumb}
             <div class="veh-stat-main">
               <div style="font-weight:800; font-size:14px;">${escapeHtml(v.name)}</div>
-              <div style="font-size:12px; color:var(--text-muted);">
+              <div style="font-size:12px; color:var(--text-muted); margin-bottom:3px;">
                 Tankowań: <strong>${st.refuels.length}</strong> • Licznik: <strong>${v.counter || 0} ${unit}</strong>
               </div>
-              <div style="font-size:11px; color:#93c5fd; margin-top:2px;">Kliknij, aby zobaczyć szczegóły →</div>
+              <div>${ratePill}</div>
             </div>
             <div class="veh-stat-liters">
               ${st.totalLiters.toFixed(1)} L
@@ -4141,6 +4372,8 @@
       if (!veh) return;
       const st = getVehicleStats(veh);
       const unit = veh.type === 'tractor' ? 'mth' : 'km';
+      const rateSuffix = veh.type === 'tractor' ? 'L/mth' : 'L/100 km';
+      const costSuffix = veh.type === 'tractor' ? 'zł/mth' : 'zł/100 km';
       const icon = veh.type === 'tractor' ? '🚜' : '🚙';
       const rateLabel = veh.type === 'tractor' ? 'Śr. spalanie / mth' : 'Śr. spalanie / 100 km';
 
@@ -4156,6 +4389,25 @@
             .map(([u, l]) => `<span class="badge badge-refuel" style="margin-right:5px; margin-bottom:5px;">${escapeHtml(u)}: ${l.toFixed(1)} L</span>`)
             .join('')
         : `<span style="color:var(--text-muted); font-size:12px;">Brak tankowań</span>`;
+
+      const intervalsHtml = st.intervals.length
+        ? [...st.intervals].reverse().slice(0, 8).map(iv => {
+            const d = new Date(iv.timestamp).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit' });
+            const warn = iv.isOutlier ? ' <span style="color:#fbbf24;">⚠️ sprawdź licznik</span>' : '';
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:rgba(11,17,32,0.55); border-radius:8px; margin-bottom:5px; font-size:12px;">
+                <div>
+                  <strong>${d}</strong> • +${iv.deltaCounter.toFixed(0)} ${unit} (${iv.liters.toFixed(1)} L)${warn}
+                  <div style="font-size:10px; color:var(--text-muted);">${iv.fromCounter} → ${iv.toCounter} ${unit}${iv.note ? ' • ' + escapeHtml(iv.note) : ''}</div>
+                </div>
+                <div style="text-align:right;">
+                  <strong style="color:${iv.isOutlier ? '#fbbf24' : '#6ee7b7'};">${iv.rate.toFixed(2)} ${rateSuffix}</strong>
+                  <div style="font-size:10px; color:var(--text-muted);">${iv.costPerUnit.toFixed(0)} ${costSuffix}</div>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<div style="color:var(--text-muted); font-size:12px;">Wpisuj stan licznika przy kolejnych tankowaniach, aby zobaczyć spalanie na każdym odcinku.</div>`;
 
       const recentHtml = st.refuels.length
         ? st.refuels.slice(0, 10).map(op => {
@@ -4195,9 +4447,14 @@
           </div>
         </div>
         <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px; font-size:12px;">
-          <div><strong>${rateLabel}:</strong> ${st.avgPer100OrHr > 0 ? st.avgPer100OrHr.toFixed(2) + ' L' : 'brak wystarczających liczników'}</div>
-          <div style="margin-top:4px;"><strong>Ostatni odcinek (${unit}):</strong> ${st.lastIntervalRate > 0 ? st.lastIntervalRate.toFixed(2) + ' L (' + st.lastIntervalDeltaCounter + ' ' + unit + ')' : 'brak drugiego wpisu z licznikiem'}</div>
-          <div style="margin-top:4px;"><strong>Przebieg w wpisach:</strong> ${st.span > 0 ? st.span + ' ' + unit + ' (' + st.minCounter + ' → ' + st.maxCounter + ')' : '—'}</div>
+          <div><strong>${rateLabel}:</strong> ${st.avgPer100OrHr > 0 ? `<span style="color:#6ee7b7; font-weight:800;">${st.avgPer100OrHr.toFixed(2)} ${rateSuffix}</span> (${st.costPerRateUnit.toFixed(0)} ${costSuffix})` : 'brak wystarczających liczników'}</div>
+          <div style="margin-top:4px;"><strong>Średnia z ost. 3 odcinków:</strong> ${st.recent3Rate > 0 ? `${st.recent3Rate.toFixed(2)} ${rateSuffix}` : '—'}</div>
+          <div style="margin-top:4px;"><strong>Ostatni odcinek (${unit}):</strong> ${st.lastIntervalRate > 0 ? `${st.lastIntervalRate.toFixed(2)} ${rateSuffix} (${st.lastIntervalDeltaCounter} ${unit})` : 'brak drugiego wpisu z licznikiem'}</div>
+          <div style="margin-top:4px;"><strong>Przebieg w wpisach:</strong> ${st.span > 0 ? `${st.span} ${unit} (${st.minCounter} → ${st.maxCounter})` : '—'}</div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Historia spalania między tankowaniami:</div>
+          ${intervalsHtml}
         </div>
         <div style="margin-bottom:12px;">
           <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Podział wg osób:</div>
@@ -4255,16 +4512,39 @@
       }
     }
 
+    function openTopupModalForUser(userName, suggestedPln = 0) {
+      const userSel = document.getElementById('topupUser');
+      if (userSel && userName) userSel.value = userName;
+      const priceInp = document.getElementById('topupPrice');
+      if (priceInp && !priceInp.value) {
+        priceInp.value = getAverageFuelPrice().toFixed(2);
+      }
+      const plnInp = document.getElementById('topupPln');
+      if (plnInp && suggestedPln > 0) {
+        plnInp.value = Math.ceil(suggestedPln);
+      }
+      const noteInp = document.getElementById('topupNote');
+      if (noteInp && suggestedPln > 0) {
+        noteInp.value = `Wyrównanie salda powyżej limitu (${userName})`;
+      }
+      document.getElementById('topupModal').classList.add('open');
+    }
+
     function openUserStatsModal(userName) {
       const st = getUserRefuelStats(userName);
       const b = st.bal;
       const over = b.remainingLiters < -0.05;
+      const duePln = over ? Math.abs(b.remainingPln) : 0;
       const photo = (state.userPhotos && state.userPhotos[userName]) ? state.userPhotos[userName] : '';
 
-      document.getElementById('userStatsModalTitle').textContent = `👤 ${userName} — Statystyki tankowań`;
+      document.getElementById('userStatsModalTitle').textContent = `👤 ${userName} — Statystyki i rozliczenie`;
 
       const photoBanner = photo
         ? `<img src="${photo}" style="width:100%; max-height:160px; object-fit:cover; border-radius:11px; border:1px solid var(--border); margin-bottom:12px;" alt="${escapeHtml(userName)}" />`
+        : '';
+
+      const settleActionBtn = over
+        ? `<button type="button" class="btn btn-green btn-sm" style="margin-bottom:10px;" onclick="closeModal('userStatsModal'); openTopupModalForUser('${escapeHtml(userName)}', ${duePln.toFixed(0)});">💵 Rozlicz dopłatę (${duePln.toFixed(0)} zł)</button>`
         : '';
 
       const vehBreakdownHtml = st.byVehicle.length
@@ -4298,6 +4578,7 @@
           <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="closeModal('userStatsModal'); filterHistoryByUser('${escapeHtml(userName)}');">📋 Pokaż w historii</button>
           <button type="button" class="btn btn-blue btn-sm" style="flex:1;" onclick="closeModal('userStatsModal'); openChartsModal('all');">📊 Wykresy</button>
         </div>
+        ${settleActionBtn}
         ${photoBanner}
         <div class="settlement-grid" style="margin-bottom:12px;">
           <div>
@@ -4305,16 +4586,19 @@
             <strong style="color:var(--accent);">${b.usedLiters.toFixed(1)} L</strong>
           </div>
           <div>
-            <span>Saldo limitu</span>
-            <strong style="color:${over ? 'var(--red)' : 'var(--green)'};">${b.remainingLiters >= 0 ? '+' : ''}${b.remainingLiters.toFixed(1)} L</strong>
+            <span>Saldo / Dopłata</span>
+            <strong style="color:${over ? 'var(--red)' : 'var(--green)'};">
+              ${b.remainingLiters >= 0 ? '+' : ''}${b.remainingLiters.toFixed(1)} L
+              ${over ? `<br><span style="font-size:11px;">(dopłata: ${duePln.toFixed(0)} zł)</span>` : ''}
+            </strong>
           </div>
           <div>
-            <span>Szac. koszt</span>
+            <span>Wartość pobranego</span>
             <strong>${st.totalCost.toFixed(0)} zł</strong>
           </div>
         </div>
         <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px; font-size:12px;">
-          <div><strong>Wpłacono do dostaw:</strong> ${b.paidPln.toFixed(0)} zł (${b.allocatedLiters.toFixed(1)} L limitu)</div>
+          <div><strong>Wpłacono do puli:</strong> ${b.paidPln.toFixed(0)} zł (${b.allocatedLiters.toFixed(1)} L przydziału)</div>
           <div style="margin-top:4px;"><strong>Liczba tankowań:</strong> ${st.refuels.length}</div>
         </div>
         <div style="margin-bottom:12px;">
@@ -4329,6 +4613,7 @@
     }
 
     function renderSettlements() {
+      renderTankAnalyticsOverview();
       renderVehicleStatsList();
       const balances = calculateUserBalances();
       const container = document.getElementById('settlementsList');
@@ -4337,6 +4622,7 @@
       container.innerHTML = USERS.map(u => {
         const b = balances[u];
         const over = b.remainingLiters < -0.05;
+        const duePln = over ? Math.abs(b.remainingPln) : 0;
         const avatar = photos[u]
           ? `<img src="${photos[u]}" class="user-avatar-thumb" alt="${escapeHtml(u)}" />`
           : `<div class="user-avatar-thumb">👤</div>`;
@@ -4347,18 +4633,21 @@
                 ${avatar}
                 <div>
                   <strong style="font-size:16px; display:block;">${u} <span style="font-size:11px; color:#93c5fd; font-weight:700;">📊 Statystyki</span></strong>
-                  <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:11px; margin-top:3px;" onclick="event.stopPropagation(); triggerUserPhoto('${u}')">
-                    📷 ${photos[u] ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
-                  </button>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:3px;">
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:11px;" onclick="event.stopPropagation(); triggerUserPhoto('${u}')">
+                      📷 ${photos[u] ? 'Zmień' : 'Foto'}
+                    </button>
+                    ${over ? `<button type="button" class="btn btn-green btn-sm" style="padding:3px 8px; font-size:11px;" onclick="event.stopPropagation(); openTopupModalForUser('${u}', ${duePln.toFixed(0)})">💵 Dopłać ${duePln.toFixed(0)} zł</button>` : ''}
+                  </div>
                 </div>
               </div>
               <span class="badge ${over ? 'badge-danger' : 'badge-ok'}">
-                ${over ? `Przekroczono: ${Math.abs(b.remainingLiters).toFixed(1)} L` : `Dostępne: ${b.remainingLiters.toFixed(1)} L`}
+                ${over ? `Do dopłaty: ${duePln.toFixed(0)} zł` : `Zapas: +${b.remainingLiters.toFixed(1)} L`}
               </span>
             </div>
             <div class="settlement-grid">
               <div>
-                <span>Wpłacono / Limit</span>
+                <span>Wpłacono / Pula</span>
                 <strong>${b.paidPln.toFixed(0)} zł (${b.allocatedLiters.toFixed(1)} L)</strong>
               </div>
               <div>
@@ -4366,9 +4655,10 @@
                 <strong>${b.usedLiters.toFixed(1)} L</strong>
               </div>
               <div>
-                <span>Saldo limitu</span>
+                <span>Saldo (L / PLN)</span>
                 <strong style="color:${over ? 'var(--red)' : 'var(--green)'};">
                   ${b.remainingLiters >= 0 ? '+' : ''}${b.remainingLiters.toFixed(1)} L
+                  <div style="font-size:11px;">${over ? `-${duePln.toFixed(0)} zł` : `+${b.remainingPln.toFixed(0)} zł`}</div>
                 </strong>
               </div>
             </div>
@@ -4378,6 +4668,10 @@
     }
 
     function openTopupModal() {
+      const priceInp = document.getElementById('topupPrice');
+      if (priceInp && !priceInp.value) {
+        priceInp.value = getAverageFuelPrice().toFixed(2);
+      }
       document.getElementById('topupModal').classList.add('open');
     }
 
@@ -4410,7 +4704,7 @@
       closeModal('topupModal');
       renderAll();
       await pushOperationToCloud(op);
-      showToast(`Dodano +${liters.toFixed(1)} L limitu dla: ${user}`);
+      showToast(`Zaksięgowano wpłatę ${pln.toFixed(0)} zł (+${liters.toFixed(1)} L) dla: ${user}`);
     }
 
     // =========================================================
@@ -4715,7 +5009,7 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v40',
+        version: 'v41',
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
@@ -4783,27 +5077,45 @@
       }
     }
 
+    function getPeriodCutoffTimestamp(period) {
+      const now = Date.now();
+      const dayMs = 86400000;
+      if (period === '30d') return now - 30 * dayMs;
+      if (period === '90d') return now - 90 * dayMs;
+      if (period === 'year') return new Date(new Date().getFullYear(), 0, 1).getTime();
+      return 0;
+    }
+
     function openChartsModal(scope = 'all') {
       const sel = document.getElementById('chartScopeSelect');
-      sel.innerHTML = `<option value="all">Wszystkie pojazdy (porównanie)</option>` +
-        state.vehicles.map(v => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('');
-      sel.value = state.vehicles.some(v => v.id === scope) ? scope : 'all';
+      sel.innerHTML =
+        `<option value="all">🚜 Zużycie wg pojazdów (L)</option>` +
+        `<option value="monthly">📅 Zużycie miesięczne (L)</option>` +
+        `<option value="rates">📉 Średnie spalanie pojazdów</option>` +
+        `<option value="prices">💰 Historia cen dostaw (zł/L)</option>` +
+        state.vehicles.map(v => `<option value="${v.id}">⛽ ${escapeHtml(v.name)} (wykres)</option>`).join('');
+
+      const validStatic = ['all', 'monthly', 'rates', 'prices'];
+      sel.value = (validStatic.includes(scope) || state.vehicles.some(v => v.id === scope)) ? scope : 'all';
       document.getElementById('chartsModal').classList.add('open');
       redrawChartsModal();
     }
 
     function redrawChartsModal() {
       const scope = document.getElementById('chartScopeSelect').value || 'all';
-      drawVehicleChart(scope);
-      drawUsersChart();
+      const periodEl = document.getElementById('chartPeriodSelect');
+      const period = periodEl ? periodEl.value : 'all';
+      drawVehicleChart(scope, period);
+      drawUsersChart(period);
     }
 
-    function drawVehicleChart(scope) {
+    function drawVehicleChart(scope, period = 'all') {
       const canvas = document.getElementById('vehicleChartCanvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const W = canvas.width;
       const H = canvas.height;
+      const cutoff = getPeriodCutoffTimestamp(period);
 
       ctx.fillStyle = '#0b1120';
       ctx.fillRect(0, 0, W, H);
@@ -4811,21 +5123,8 @@
       ctx.fillStyle = '#f1f5f9';
       ctx.font = 'bold 14px sans-serif';
 
-      if (scope === 'all') {
-        ctx.fillText('Zużycie ON wg pojazdów / maszyn (Litry)', 14, 24);
-        const items = state.vehicles.map(v => ({
-          label: v.name,
-          liters: getVehicleStats(v).totalLiters
-        })).sort((a, b) => b.liters - a.liters);
-
-        const maxVal = Math.max(10, ...items.map(i => i.liters));
-        const plotTop = 38;
-        const plotBottom = H - 56;
+      const drawGrid = (plotTop, plotBottom) => {
         const plotH = Math.max(40, plotBottom - plotTop);
-        const colW = Math.max(24, Math.min(54, (W - 40) / Math.max(1, items.length) - 8));
-        const startX = 28;
-
-        // Grid lines
         ctx.strokeStyle = '#1e293b';
         ctx.lineWidth = 1;
         for (let g = 0; g <= 4; g++) {
@@ -4835,6 +5134,24 @@
           ctx.lineTo(W - 12, y);
           ctx.stroke();
         }
+      };
+
+      if (scope === 'all') {
+        ctx.fillText('Zużycie ON wg pojazdów / maszyn (Litry)', 14, 24);
+        const items = state.vehicles.map(v => {
+          const liters = state.operations
+            .filter(op => op.type === 'refuel' && op.timestamp >= cutoff && (op.vehicleId === v.id || op.vehicleName === v.name))
+            .reduce((s, op) => s + Number(op.liters || 0), 0);
+          return { label: v.name, liters };
+        }).sort((a, b) => b.liters - a.liters);
+
+        const maxVal = Math.max(10, ...items.map(i => i.liters));
+        const plotTop = 38;
+        const plotBottom = H - 56;
+        const plotH = Math.max(40, plotBottom - plotTop);
+        const colW = Math.max(24, Math.min(54, (W - 40) / Math.max(1, items.length) - 8));
+        const startX = 28;
+        drawGrid(plotTop, plotBottom);
 
         items.forEach((it, idx) => {
           const x = startX + idx * (colW + 8);
@@ -4858,16 +5175,162 @@
           ctx.fillText(shortName, x + colW / 2, plotBottom + 14);
         });
         ctx.textAlign = 'left';
+      } else if (scope === 'monthly') {
+        ctx.fillText('Zużycie miesięczne ON (ostatnie 12 mies. — Litry)', 14, 24);
+        const monthMap = new Map();
+        state.operations
+          .filter(op => op.type === 'refuel' && op.timestamp >= cutoff)
+          .forEach(op => {
+            const d = new Date(op.timestamp);
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const label = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getFullYear()).slice(2)}`;
+            if (!monthMap.has(key)) monthMap.set(key, { key, label, liters: 0 });
+            monthMap.get(key).liters += Number(op.liters || 0);
+          });
+
+        const months = [...monthMap.values()].sort((a, b) => a.key.localeCompare(b.key)).slice(-12);
+        if (!months.length) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '13px sans-serif';
+          ctx.fillText('Brak tankowań w wybranym okresie.', 14, 120);
+          return;
+        }
+
+        const maxVal = Math.max(10, ...months.map(m => m.liters));
+        const plotTop = 40;
+        const plotBottom = H - 50;
+        const plotH = Math.max(40, plotBottom - plotTop);
+        const colW = Math.max(22, Math.min(44, (W - 44) / months.length - 8));
+        drawGrid(plotTop, plotBottom);
+
+        months.forEach((m, idx) => {
+          const x = 28 + idx * (colW + 8);
+          const barH = (m.liters / maxVal) * plotH;
+          const y = plotBottom - barH;
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(x, y, colW, barH);
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(m.liters.toFixed(0), x + colW / 2, Math.max(plotTop + 10, y - 4));
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(m.label, x + colW / 2, plotBottom + 14);
+        });
+        ctx.textAlign = 'left';
+      } else if (scope === 'rates') {
+        ctx.fillText('Średnie spalanie floty (L/mth lub L/100km)', 14, 24);
+        const items = state.vehicles.map(v => {
+          const st = getVehicleStats(v);
+          return {
+            label: v.name,
+            rate: st.avgPer100OrHr,
+            unit: v.type === 'tractor' ? 'L/mth' : 'L/100'
+          };
+        }).filter(i => i.rate > 0);
+
+        if (!items.length) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '13px sans-serif';
+          ctx.fillText('Wpisz min. 2 stany licznika przy tankowaniach, aby wyliczyć spalanie.', 14, 120);
+          return;
+        }
+
+        const maxVal = Math.max(5, ...items.map(i => i.rate));
+        const plotTop = 40;
+        const plotBottom = H - 56;
+        const plotH = Math.max(40, plotBottom - plotTop);
+        const colW = Math.max(26, Math.min(54, (W - 44) / items.length - 10));
+        drawGrid(plotTop, plotBottom);
+
+        items.forEach((it, idx) => {
+          const x = 28 + idx * (colW + 10);
+          const barH = (it.rate / maxVal) * plotH;
+          const y = plotBottom - barH;
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(x, y, colW, barH);
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${it.rate.toFixed(1)}`, x + colW / 2, Math.max(plotTop + 10, y - 4));
+
+          ctx.fillStyle = '#94a3b8';
+          const shortName = it.label.length > 9 ? it.label.slice(0, 8) + '…' : it.label;
+          ctx.fillText(shortName, x + colW / 2, plotBottom + 14);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '9px sans-serif';
+          ctx.fillText(it.unit, x + colW / 2, plotBottom + 26);
+        });
+        ctx.textAlign = 'left';
+      } else if (scope === 'prices') {
+        ctx.fillText('Historia cen zakupu ON z dostaw (zł / L)', 14, 24);
+        const deliveries = state.operations
+          .filter(op => op.type === 'delivery' && Number(op.pricePerLiter) > 0)
+          .sort((a, b) => a.timestamp - b.timestamp)
+          .slice(-12);
+
+        if (!deliveries.length) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '13px sans-serif';
+          ctx.fillText('Brak zapisanych dostaw paliwa.', 14, 120);
+          return;
+        }
+
+        const prices = deliveries.map(d => Number(d.pricePerLiter));
+        const minP = Math.max(0, Math.min(...prices) - 0.4);
+        const maxP = Math.max(minP + 0.5, Math.max(...prices) + 0.3);
+        const plotTop = 44;
+        const plotBottom = H - 48;
+        const plotH = Math.max(40, plotBottom - plotTop);
+        drawGrid(plotTop, plotBottom);
+
+        const stepX = deliveries.length > 1 ? (W - 70) / (deliveries.length - 1) : 0;
+        const pts = deliveries.map((d, idx) => {
+          const p = Number(d.pricePerLiter);
+          const x = deliveries.length > 1 ? (36 + idx * stepX) : W / 2;
+          const y = plotBottom - ((p - minP) / (maxP - minP)) * plotH;
+          return { x, y, p, ts: d.timestamp };
+        });
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        pts.forEach((pt, i) => {
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+
+        pts.forEach(pt => {
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(pt.p.toFixed(2), pt.x, pt.y - 9);
+
+          const dStr = new Date(pt.ts).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(dStr, pt.x, plotBottom + 15);
+        });
+        ctx.textAlign = 'left';
       } else {
         const veh = state.vehicles.find(v => v.id === scope);
         const st = veh ? getVehicleStats(veh) : null;
-        const refuels = st ? [...st.refuels].reverse().slice(-12) : [];
+        const refuels = st
+          ? [...st.refuels].filter(r => r.timestamp >= cutoff).reverse().slice(-12)
+          : [];
 
         ctx.fillText(`Ostatnie tankowania: ${veh ? veh.name : scope} (Litry)`, 14, 24);
         if (!refuels.length) {
           ctx.fillStyle = '#94a3b8';
           ctx.font = '13px sans-serif';
-          ctx.fillText('Brak zapisanych tankowań dla tego pojazdu.', 14, 120);
+          ctx.fillText('Brak zapisanych tankowań dla tego pojazdu w wybranym okresie.', 14, 120);
           return;
         }
 
@@ -4876,6 +5339,7 @@
         const plotBottom = H - 48;
         const plotH = Math.max(40, plotBottom - plotTop);
         const colW = Math.max(22, Math.min(44, (W - 50) / refuels.length - 10));
+        drawGrid(plotTop, plotBottom);
 
         refuels.forEach((op, idx) => {
           const val = Number(op.liters || 0);
@@ -4899,31 +5363,38 @@
       }
     }
 
-    function drawUsersChart() {
+    function drawUsersChart(period = 'all') {
       const canvas = document.getElementById('usersChartCanvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const W = canvas.width;
       const H = canvas.height;
+      const cutoff = getPeriodCutoffTimestamp(period);
 
       ctx.fillStyle = '#0b1120';
       ctx.fillRect(0, 0, W, H);
 
       const balances = calculateUserBalances();
-      const rows = USERS.map(u => ({
-        user: u,
-        used: balances[u].usedLiters,
-        rem: balances[u].remainingLiters
-      }));
+      const rows = USERS.map(u => {
+        const periodUsed = state.operations
+          .filter(op => op.type === 'refuel' && op.user === u && op.timestamp >= cutoff)
+          .reduce((s, op) => s + Number(op.liters || 0), 0);
+        return {
+          user: u,
+          used: periodUsed,
+          rem: balances[u].remainingLiters,
+          remPln: balances[u].remainingPln
+        };
+      });
 
       ctx.fillStyle = '#f1f5f9';
       ctx.font = 'bold 13px sans-serif';
-      ctx.fillText('Pobrane ON vs pozostały limit wg osób (Litry)', 14, 22);
+      ctx.fillText('Pobrane ON (okres) vs aktualne saldo / dopłata wg osób', 14, 22);
 
       const maxVal = Math.max(20, ...rows.map(r => Math.max(r.used, Math.abs(r.rem))));
       const rowH = 26;
       const startY = 36;
-      const barAreaW = W - 185;
+      const barAreaW = W - 215;
 
       rows.forEach((r, idx) => {
         const y = startY + idx * (rowH + 6);
@@ -4935,15 +5406,19 @@
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(82, y + 3, usedW, 16);
 
-        ctx.fillStyle = r.rem < 0 ? '#ef4444' : '#10b981';
+        ctx.fillStyle = r.rem < -0.05 ? '#ef4444' : '#10b981';
         ctx.font = 'bold 11px sans-serif';
-        const remTxt = `${r.used.toFixed(0)}L pobrane (${r.rem >= 0 ? '+' : ''}${r.rem.toFixed(0)}L)`;
+        const remTxt = r.rem < -0.05
+          ? `${r.used.toFixed(0)}L (dopł. ${Math.abs(r.remPln).toFixed(0)} zł)`
+          : `${r.used.toFixed(0)}L (+${r.rem.toFixed(0)}L)`;
         ctx.fillText(remTxt, 88 + usedW, y + 15);
       });
 
       const tankStats = calculateTankStats();
+      const analytics = getGlobalAnalyticsSummary();
+      const daysInfo = analytics.estimatedDaysLeft !== null ? ` • Zapas: ~${analytics.estimatedDaysLeft} dni` : '';
       document.getElementById('chartsSummaryText').innerHTML =
-        `Zbiornik: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> • Łącznie pobrano: <strong>${tankStats.refueled.toFixed(1)} L</strong> • Śr. cena: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong>`;
+        `Zbiornik: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> • Śr. cena: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong>${daysInfo}`;
     }
 
     function exportChartPng() {
@@ -4969,19 +5444,24 @@
 
     function exportStatsHtmlReport() {
       const tankStats = calculateTankStats();
+      const analytics = getGlobalAnalyticsSummary();
       const balances = calculateUserBalances();
       const vehRows = state.vehicles.map(v => {
         const st = getVehicleStats(v);
         const unit = v.type === 'tractor' ? 'mth' : 'km';
-        return `<tr><td>${escapeHtml(v.name)}</td><td>${v.counter || 0} ${unit}</td><td>${st.refuels.length}</td><td><strong>${st.totalLiters.toFixed(1)} L</strong></td><td>~${st.totalCost.toFixed(0)} zł</td></tr>`;
+        const rateUnit = v.type === 'tractor' ? 'L/mth' : 'L/100km';
+        const rateTxt = st.avgPer100OrHr > 0 ? `${st.avgPer100OrHr.toFixed(2)} ${rateUnit}` : '—';
+        return `<tr><td>${escapeHtml(v.name)}</td><td>${v.counter || 0} ${unit}</td><td>${st.refuels.length}</td><td><strong>${st.totalLiters.toFixed(1)} L</strong></td><td>${rateTxt}</td><td>~${st.totalCost.toFixed(0)} zł</td></tr>`;
       }).join('');
 
       const userRows = USERS.map(u => {
         const b = balances[u];
-        return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
+        const over = b.remainingLiters < -0.05;
+        const settleTxt = over ? `Do dopłaty: ${Math.abs(b.remainingPln).toFixed(0)} zł` : `Zapas: +${b.remainingPln.toFixed(0)} zł`;
+        return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td><td>${settleTxt}</td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v40</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v40</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v41</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v41</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong> | Paliwo rolnicze (${analytics.excisePeriodLabel}): <strong>${analytics.agroExciseLiters.toFixed(1)} L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Śr. spalanie</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Elastyczne salda i dopłaty</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Przydział ON</th><th>Zatankowano</th><th>Saldo (L)</th><th>Rozliczenie PLN</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
