@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v37-snupeusz-icon';
+const CACHE_NAME = 'tankowania2500-v38-two-step-click';
 const CORE_ASSETS = [
   './',
   './index.html',

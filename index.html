@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v36 — Synchronizacja Live</title>
+  <title>Tankowania2500 v38 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -1288,7 +1288,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v36</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v38</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1927,7 +1927,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v36 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v38 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1939,7 +1939,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v36",
+        name: "Tankowania2500 v38",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -2848,7 +2848,7 @@
           ? `<img src="${photos[u]}" class="user-tile-img" alt="${escapeHtml(u)}" />`
           : `<div class="user-tile-img">👤</div>`;
         return `
-          <div class="user-chip ${active} ${overClass}" onclick="selectRefuelUser('${u}'); openUserStatsModal('${u}');">
+          <div class="user-chip ${active} ${overClass}" onclick="onUserChipClick('${u}')">
             ${mediaHtml}
             <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
               <div class="user-chip-name">${u}</div>
@@ -2894,6 +2894,14 @@
       };
       reader.readAsDataURL(file);
       event.target.value = '';
+    }
+
+    function onUserChipClick(user) {
+      if (selectedRefuelUser === user) {
+        openUserStatsModal(user);
+      } else {
+        selectRefuelUser(user);
+      }
     }
 
     function selectRefuelUser(user) {
@@ -2947,6 +2955,15 @@
       onVehicleChange(); checkCounterSanityLive();
     }
 
+    function onVehicleTileClick(vehId) {
+      const sel = document.getElementById('refuelVehicle');
+      if (sel.value === vehId) {
+        openVehicleStatsModal(vehId);
+      } else {
+        selectVehicleTile(vehId);
+      }
+    }
+
     function selectVehicleTile(vehId) {
       const sel = document.getElementById('refuelVehicle');
       sel.value = vehId;
@@ -2975,7 +2992,7 @@
             .reduce((s, op) => s + Number(op.liters || 0), 0);
 
           return `
-            <div class="veh-tile ${isActive}" onclick="selectVehicleTile('${v.id}'); openVehicleStatsModal('${v.id}');">
+            <div class="veh-tile ${isActive}" onclick="onVehicleTileClick('${v.id}')">
               ${mediaHtml}
               <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
                 <div class="veh-tile-title">${escapeHtml(v.name)}</div>
@@ -4256,7 +4273,7 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v36',
+        version: 'v38',
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
@@ -4522,7 +4539,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v36</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v36</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v38</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v38</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
