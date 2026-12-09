@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v39-bold-highlight';
+const CACHE_NAME = 'tankowania2500-v40-pro-sync';
 const CORE_ASSETS = [
   './',
   './index.html',

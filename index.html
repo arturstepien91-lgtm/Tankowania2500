@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v39 — Synchronizacja Live</title>
+  <title>Tankowania2500 v40 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -150,6 +150,8 @@
     .sync-pill.online { color: var(--green); border-color: rgba(16, 185, 129, 0.45); }
     .sync-pill.error .sync-dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
     .sync-pill.error { color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); }
+    .sync-pill.pending .sync-dot { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .sync-pill.pending { color: #bae6fd; border-color: rgba(56, 189, 248, 0.55); }
 
     /* Container */
     .container {
@@ -1333,7 +1335,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v39</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v40</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1972,7 +1974,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v39 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v40 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1984,7 +1986,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v39",
+        name: "Tankowania2500 v40",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -2265,6 +2267,8 @@
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
     const STORAGE_KEY = 'zbiornik_on_2500_v36';
+    const SYNC_QUEUE_KEY = 'zbiornik_on_2500_sync_queue_v1';
+    const TOMBSTONES_KEY = 'zbiornik_on_2500_tombstones_v1';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
 
@@ -2280,6 +2284,7 @@
     const COL_OPERATIONS = 'zbiornik_2500_operacje';
     const COL_SETTINGS = 'zbiornik_2500';
     const DOC_SETTINGS = 'ustawienia';
+    const COL_MEDIA = 'zbiornik_2500_media';
 
     const DEFAULT_VEHICLES = [
       { id: 'v_jcb', name: 'JCB Fastrac 185-65', type: 'tractor', counter: 0, photo: '' },
@@ -2295,19 +2300,99 @@
     ];
 
     let state = loadLocalState();
+    let syncQueue = loadSyncQueue();
+    let deletedTombstones = loadTombstones();
     let selectedRefuelUser = USERS[0];
     let pendingPhotoVehicleId = null;
     let firebaseDb = null;
     let unsubOps = null;
     let unsubSettings = null;
+    let unsubMedia = null;
+    let isFlushingQueue = false;
+    let lastServerSyncAt = 0;
+    let serverOpsCount = 0;
+    let isServerConnected = false;
     let syncLogs = [];
 
     function logSync(msg) {
       const time = new Date().toLocaleTimeString('pl-PL');
       syncLogs.unshift(`[${time}] ${msg}`);
-      if (syncLogs.length > 25) syncLogs.pop();
+      if (syncLogs.length > 35) syncLogs.pop();
       const box = document.getElementById('firebaseLogBox');
       if (box) box.textContent = syncLogs.join('\n');
+    }
+
+    function loadSyncQueue() {
+      try {
+        const raw = localStorage.getItem(SYNC_QUEUE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSyncQueue() {
+      try {
+        localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(syncQueue));
+      } catch (e) {}
+      refreshSyncHeaderBadge();
+    }
+
+    function loadTombstones() {
+      try {
+        const raw = localStorage.getItem(TOMBSTONES_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        const now = Date.now();
+        const cleaned = {};
+        if (obj && typeof obj === 'object') {
+          Object.keys(obj).forEach(id => {
+            if (now - Number(obj[id] || 0) < 7 * 24 * 3600 * 1000) {
+              cleaned[id] = Number(obj[id]);
+            }
+          });
+        }
+        return cleaned;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveTombstones() {
+      try {
+        localStorage.setItem(TOMBSTONES_KEY, JSON.stringify(deletedTombstones));
+      } catch (e) {}
+    }
+
+    function enqueueSyncTask(task) {
+      // Deduplikacja po kluczu zadania (np. op:id, del:id, settings, media:docId)
+      syncQueue = syncQueue.filter(t => t.key !== task.key);
+      syncQueue.push({
+        ...task,
+        queuedAt: Date.now()
+      });
+      saveSyncQueue();
+    }
+
+    function removeSyncTask(key) {
+      const before = syncQueue.length;
+      syncQueue = syncQueue.filter(t => t.key !== key);
+      if (syncQueue.length !== before) saveSyncQueue();
+    }
+
+    function refreshSyncHeaderBadge() {
+      const qLen = syncQueue.length;
+      if (!navigator.onLine) {
+        setSyncBadge('pending', qLen > 0 ? `Offline (${qLen})` : 'Offline');
+        return;
+      }
+      if (qLen > 0) {
+        setSyncBadge('pending', `Kolejka (${qLen})`);
+        return;
+      }
+      if (isServerConnected) {
+        setSyncBadge('online', `Live (${serverOpsCount})`);
+      }
     }
 
     function loadLocalState() {
@@ -2363,14 +2448,16 @@
     }
 
     // =========================================================
-    // 3. Real-time Firebase Firestore Sync (Bez zawieszającej persystencji)
+    // 3. Real-time Firebase Firestore Sync (Offline Queue + Atomic Batch + Separate Media)
     // =========================================================
     function setSyncBadge(mode, label) {
       const pill = document.getElementById('syncStatusBtn');
       const txt = document.getElementById('syncStatusText');
-      pill.classList.remove('online', 'error');
+      if (!pill || !txt) return;
+      pill.classList.remove('online', 'error', 'pending');
       if (mode === 'online') pill.classList.add('online');
       if (mode === 'error') pill.classList.add('error');
+      if (mode === 'pending') pill.classList.add('pending');
       txt.textContent = label;
     }
 
@@ -2378,7 +2465,13 @@
       const box = document.getElementById('firebaseDiagBox');
       if (!box) return;
       box.className = isError ? 'alert alert-danger' : 'alert alert-info';
-      box.innerHTML = html;
+      const queueInfo = syncQueue.length > 0
+        ? `<br>⏳ W kolejce offline do wysłania: <strong>${syncQueue.length}</strong>`
+        : `<br>✅ Kolejka offline: <strong>pusta (wszystko wysłane)</strong>`;
+      const timeInfo = lastServerSyncAt
+        ? `<br>🕒 Ostatni kontakt z serwerem: <strong>${new Date(lastServerSyncAt).toLocaleTimeString('pl-PL')}</strong>`
+        : '';
+      box.innerHTML = html + queueInfo + timeInfo;
     }
 
     function normalizeVehicle(item, idx) {
@@ -2461,9 +2554,28 @@
       };
     }
 
+    function buildLightweightSettingsPayload() {
+      // Lekki dokument ustawień (bez ciężkich zdjęć Base64 — zdjęcia idą do osobnej kolekcji COL_MEDIA)
+      const lightVehicles = state.vehicles.map(v => ({
+        id: v.id,
+        name: v.name,
+        type: v.type,
+        counter: Number(v.counter || 0)
+      }));
+      return cleanForFirestore({
+        vehicles: lightVehicles,
+        serviceLogs: state.serviceLogs,
+        pinCode: getActivePin(),
+        lowFuelThreshold: getLowFuelThreshold(),
+        users: USERS,
+        capacity: TANK_CAPACITY,
+        updatedAt: Date.now()
+      });
+    }
+
     function initRealtimeSync() {
       setSyncBadge('connecting', 'Łączenie...');
-      logSync('Uruchamianie połączenia z Firebase (tankowanie2500)...');
+      logSync('Uruchamianie synchronizacji Live (tankowanie2500)...');
 
       if (typeof window.firebase === 'undefined') {
         setSyncBadge('error', 'Brak SDK');
@@ -2478,50 +2590,68 @@
         }
         firebaseDb = firebase.firestore();
 
-        // Wymuszenie długiego pollingu w razie problemów z WebSockets na sieciach komórkowych
         try {
           firebaseDb.settings({ experimentalAutoDetectLongPolling: true });
         } catch (e) {}
 
         if (unsubOps) unsubOps();
         if (unsubSettings) unsubSettings();
+        if (unsubMedia) unsubMedia();
 
         let firstCloudCheckDone = false;
 
-        // 1. Nasłuch na żywo operacji (bez blokującego enablePersistence)
+        // 1. Nasłuch na żywo operacji + scalanie z kolejką offline i tombstones
         unsubOps = firebaseDb.collection(COL_OPERATIONS).onSnapshot(
           { includeMetadataChanges: true },
-          (snapshot) => {
-            const remoteOps = [];
+          async (snapshot) => {
+            const remoteMap = new Map();
             snapshot.forEach((doc) => {
-              remoteOps.push(normalizeOperation(doc.id, doc.data()));
+              if (!deletedTombstones[doc.id]) {
+                remoteMap.set(doc.id, normalizeOperation(doc.id, doc.data()));
+              }
             });
-            remoteOps.sort((a, b) => b.timestamp - a.timestamp);
 
+            // Zachowaj lokalne operacje z kolejki, które jeszcze nie dotarły na serwer
+            syncQueue.forEach(task => {
+              if (task.type === 'upsert_op' && task.op && !deletedTombstones[task.op.id]) {
+                remoteMap.set(task.op.id, normalizeOperation(task.op.id, task.op));
+              }
+            });
+
+            const mergedOps = Array.from(remoteMap.values()).sort((a, b) => b.timestamp - a.timestamp);
             const isFromServer = !snapshot.metadata.fromCache;
-            logSync(`Snapshot operacji: ${remoteOps.length} dok. (źródło: ${isFromServer ? 'SERWER' : 'cache'})`);
 
             if (isFromServer) {
-              if (!firstCloudCheckDone && remoteOps.length === 0 && state.operations.length > 0) {
+              isServerConnected = true;
+              lastServerSyncAt = Date.now();
+              serverOpsCount = mergedOps.length;
+              logSync(`Snapshot operacji: ${mergedOps.length} dok. (źródło: SERWER)`);
+
+              if (!firstCloudCheckDone && snapshot.empty && state.operations.length > 0) {
                 firstCloudCheckDone = true;
-                logSync(`Chmura pusta — wysyłam ${state.operations.length} lokalnych wpisów do chmury...`);
-                forcePushAllToCloud(true);
+                logSync(`Chmura pusta — wysyłam ${state.operations.length} lokalnych wpisów...`);
+                await forcePushAllToCloud(true);
               } else {
                 firstCloudCheckDone = true;
-                state.operations = remoteOps;
+                state.operations = mergedOps;
                 saveLocalCache();
                 renderAll();
               }
-              setSyncBadge('online', `Live (${remoteOps.length})`);
-              updateDiagBox(`✅ Połączono na żywo z chmurą <strong>tankowanie2500</strong>.<br>Liczba operacji w bazie: <strong>${remoteOps.length}</strong>.`);
-            } else if (remoteOps.length > 0) {
-              state.operations = remoteOps;
+
+              if (syncQueue.length > 0) {
+                await flushSyncQueue(true);
+              }
+              refreshSyncHeaderBadge();
+              updateDiagBox(`✅ Połączono na żywo z chmurą <strong>tankowanie2500</strong>.<br>Liczba operacji w bazie: <strong>${mergedOps.length}</strong>.`);
+            } else if (mergedOps.length > 0) {
+              state.operations = mergedOps;
               saveLocalCache();
               renderAll();
-              setSyncBadge('online', 'Sync...');
+              refreshSyncHeaderBadge();
             }
           },
           (error) => {
+            isServerConnected = false;
             logSync(`BŁĄD onSnapshot (${COL_OPERATIONS}): [${error.code}] ${error.message}`);
             if (error.code === 'permission-denied') {
               setSyncBadge('error', 'Brak uprawnień');
@@ -2533,45 +2663,85 @@
           }
         );
 
-        // 2. Nasłuch na żywo ustawień, floty (zdjęcia, liczniki) i serwisu
+        // 2. Nasłuch na żywo lekkiego dokumentu ustawień (liczniki, lista pojazdów, serwis, PIN, próg)
         unsubSettings = firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).onSnapshot(
-          (doc) => {
+          async (doc) => {
             if (doc.exists) {
               const data = doc.data();
               const incomingVehicles = data.vehicles || data.pojazdy;
               const incomingServices = data.serviceLogs || data.serwis;
               let changed = false;
+              let migratedPhotos = [];
 
               if (Array.isArray(incomingVehicles) && incomingVehicles.length > 0) {
-                const hadMissingNames = incomingVehicles.some(v => typeof v === 'string' || !v || !v.name);
-                state.vehicles = normalizeVehiclesList(incomingVehicles);
-                changed = true;
-                if (hadMissingNames && !doc.metadata.fromCache) {
-                  logSync('Naprawiam format listy pojazdów w chmurze (string -> obiekt)...');
-                  pushSettingsToCloud();
+                const existingPhotos = new Map(state.vehicles.map(v => [v.id, v.photo || '']));
+                const normalized = normalizeVehiclesList(incomingVehicles);
+
+                normalized.forEach(v => {
+                  if (v.photo && v.photo.length > 30) {
+                    // Starsze zdjęcia zapisane jeszcze wewnątrz ustawienia -> zmigruj do COL_MEDIA
+                    migratedPhotos.push({ docId: 'veh_' + v.id, kind: 'vehicle', targetId: v.id, photo: v.photo });
+                  } else if (existingPhotos.get(v.id)) {
+                    v.photo = existingPhotos.get(v.id);
+                  }
+                });
+
+                // Jeśli mamy niewysłaną aktualizację licznika w kolejce, zachowaj wyższy lokalny licznik
+                const hasPendingSettings = syncQueue.some(t => t.key === 'settings');
+                if (hasPendingSettings) {
+                  const localCounters = new Map(state.vehicles.map(v => [v.id, Number(v.counter || 0)]));
+                  normalized.forEach(v => {
+                    const lc = localCounters.get(v.id) || 0;
+                    if (lc > Number(v.counter || 0)) v.counter = lc;
+                  });
                 }
+
+                state.vehicles = normalized;
+                changed = true;
               }
+
               if (Array.isArray(incomingServices)) {
                 state.serviceLogs = incomingServices;
                 changed = true;
               }
+
               if (data.userPhotos && typeof data.userPhotos === 'object') {
-                state.userPhotos = { ...state.userPhotos, ...data.userPhotos };
+                Object.entries(data.userPhotos).forEach(([uName, pData]) => {
+                  if (pData && typeof pData === 'string' && pData.length > 30) {
+                    state.userPhotos[uName] = pData;
+                    migratedPhotos.push({ docId: 'usr_' + encodeURIComponent(uName), kind: 'user', targetId: uName, photo: pData });
+                  }
+                });
                 changed = true;
               }
+
               if (data.pinCode && /^\d{4}$/.test(String(data.pinCode))) {
                 localStorage.setItem(PIN_STORAGE_KEY, String(data.pinCode));
                 const hint = document.getElementById('currentPinHint');
                 if (hint) hint.textContent = String(data.pinCode);
               }
+
               if (data.lowFuelThreshold && Number(data.lowFuelThreshold) > 0) {
                 localStorage.setItem(LOW_FUEL_THRESHOLD_KEY, String(Number(data.lowFuelThreshold)));
                 updatePushStatusUi();
               }
+
               if (changed) {
-                logSync('Zaktualizowano pojazdy / dziennik serwisowy z chmury.');
+                lastServerSyncAt = Date.now();
                 saveLocalCache();
                 renderAll();
+              }
+
+              // Automatyczna migracja starych zdjęć z ustawień do osobnych dokumentów w COL_MEDIA (odciążenie limitu 1MB)
+              if (migratedPhotos.length > 0 && !doc.metadata.fromCache) {
+                logSync(`Migracja ${migratedPhotos.length} zdjęć do osobnej kolekcji media...`);
+                for (const m of migratedPhotos) {
+                  await pushMediaToCloud(m.docId, m.kind, m.targetId, m.photo);
+                }
+                await firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).set({
+                  vehicles: state.vehicles.map(v => ({ id: v.id, name: v.name, type: v.type, counter: Number(v.counter || 0) })),
+                  userPhotos: firebase.firestore.FieldValue.delete()
+                }, { merge: true });
               }
             } else if (!doc.metadata.fromCache) {
               pushSettingsToCloud();
@@ -2581,81 +2751,275 @@
             logSync(`BŁĄD onSnapshot (${DOC_SETTINGS}): [${error.code}] ${error.message}`);
           }
         );
+
+        // 3. Nasłuch na żywo osobnej kolekcji zdjęć pojazdów i osób (COL_MEDIA)
+        unsubMedia = firebaseDb.collection(COL_MEDIA).onSnapshot(
+          (snapshot) => {
+            let mediaChanged = false;
+            snapshot.forEach((doc) => {
+              const d = doc.data();
+              if (!d || !d.photo) return;
+              if (d.kind === 'vehicle' && d.targetId) {
+                const veh = state.vehicles.find(v => v.id === d.targetId);
+                if (veh && veh.photo !== d.photo) {
+                  veh.photo = d.photo;
+                  mediaChanged = true;
+                }
+              } else if (d.kind === 'user' && d.targetId) {
+                if (state.userPhotos[d.targetId] !== d.photo) {
+                  state.userPhotos[d.targetId] = d.photo;
+                  mediaChanged = true;
+                }
+              }
+            });
+            if (mediaChanged) {
+              logSync(`Zsynchronizowano zdjęcia (${snapshot.size} dok. media).`);
+              saveLocalCache();
+              renderAll();
+            }
+          },
+          (error) => {
+            logSync(`Info media (${COL_MEDIA}): [${error.code}] ${error.message}`);
+          }
+        );
+
+        // Spróbuj opróżnić kolejkę od razu przy starcie
+        if (syncQueue.length > 0) {
+          flushSyncQueue(true);
+        }
       } catch (e) {
         logSync('Wyjątek inicjalizacji Firebase: ' + e.message);
         setSyncBadge('error', 'Błąd init');
       }
     }
 
+    // Atomowy zapis tankowania + licznika pojazdu w jednym WriteBatch
+    async function pushRefuelAtomicToCloud(op, counterChanged) {
+      saveLocalCache();
+      enqueueSyncTask({ key: 'op:' + op.id, type: 'upsert_op', op });
+      if (counterChanged) {
+        enqueueSyncTask({ key: 'settings', type: 'upsert_settings' });
+      }
+
+      if (!firebaseDb || !navigator.onLine) {
+        logSync(`Brak sieci — zakolejkowano tankowanie ${op.id} offline.`);
+        refreshSyncHeaderBadge();
+        return;
+      }
+
+      try {
+        const batch = firebaseDb.batch();
+        const opRef = firebaseDb.collection(COL_OPERATIONS).doc(op.id);
+        batch.set(opRef, cleanForFirestore(op));
+
+        if (counterChanged) {
+          const setRef = firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS);
+          batch.set(setRef, buildLightweightSettingsPayload(), { merge: true });
+        }
+
+        await batch.commit();
+        removeSyncTask('op:' + op.id);
+        if (counterChanged) removeSyncTask('settings');
+        lastServerSyncAt = Date.now();
+        logSync(`Atomowo zapisano w chmurze: ${op.id}${counterChanged ? ' + licznik' : ''}`);
+        refreshSyncHeaderBadge();
+      } catch (e) {
+        logSync(`BŁĄD zapisu atomowego (zostaje w kolejce): [${e.code}] ${e.message}`);
+        refreshSyncHeaderBadge();
+      }
+    }
+
     async function pushOperationToCloud(op) {
       saveLocalCache();
-      if (!firebaseDb) {
-        logSync('Brak połączenia firebaseDb podczas zapisu operacji.');
+      enqueueSyncTask({ key: 'op:' + op.id, type: 'upsert_op', op });
+
+      if (!firebaseDb || !navigator.onLine) {
+        logSync(`Zakolejkowano operację offline: ${op.id}`);
+        refreshSyncHeaderBadge();
         return;
       }
       try {
         await firebaseDb.collection(COL_OPERATIONS).doc(op.id).set(cleanForFirestore(op));
+        removeSyncTask('op:' + op.id);
+        lastServerSyncAt = Date.now();
         logSync(`Zapisano w chmurze: ${op.id}`);
+        refreshSyncHeaderBadge();
       } catch (e) {
-        logSync(`BŁĄD zapisu operacji w chmurze: [${e.code}] ${e.message}`);
-        showToast('Błąd zapisu w chmurze: ' + (e.code || e.message));
+        logSync(`BŁĄD zapisu operacji (zostaje w kolejce): [${e.code}] ${e.message}`);
+        refreshSyncHeaderBadge();
       }
     }
 
     async function deleteOperationFromCloud(id) {
+      deletedTombstones[id] = Date.now();
+      saveTombstones();
       saveLocalCache();
-      if (!firebaseDb) return;
+      removeSyncTask('op:' + id);
+      enqueueSyncTask({ key: 'del:' + id, type: 'delete_op', id });
+
+      if (!firebaseDb || !navigator.onLine) {
+        logSync(`Zakolejkowano usunięcie offline: ${id}`);
+        refreshSyncHeaderBadge();
+        return;
+      }
       try {
         await firebaseDb.collection(COL_OPERATIONS).doc(id).delete();
+        removeSyncTask('del:' + id);
+        lastServerSyncAt = Date.now();
         logSync(`Usunięto z chmury: ${id}`);
+        refreshSyncHeaderBadge();
       } catch (e) {
-        logSync(`BŁĄD usuwania z chmury: [${e.code}] ${e.message}`);
-        showToast('Błąd usuwania w chmurze: ' + (e.code || e.message));
+        logSync(`BŁĄD usuwania z chmury (zostaje w kolejce): [${e.code}] ${e.message}`);
+        refreshSyncHeaderBadge();
       }
     }
 
     async function pushSettingsToCloud() {
       saveLocalCache();
-      if (!firebaseDb) return;
+      enqueueSyncTask({ key: 'settings', type: 'upsert_settings' });
+
+      if (!firebaseDb || !navigator.onLine) {
+        logSync('Zakolejkowano ustawienia offline.');
+        refreshSyncHeaderBadge();
+        return;
+      }
       try {
-        await firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).set(cleanForFirestore({
-          userPhotos: state.userPhotos || {},
-        vehicles: state.vehicles,
-          serviceLogs: state.serviceLogs,
-          userPhotos: state.userPhotos || {},
-          pinCode: getActivePin(),
-          lowFuelThreshold: getLowFuelThreshold(),
-          users: USERS,
-          capacity: TANK_CAPACITY,
-          updatedAt: Date.now()
-        }), { merge: true });
+        await firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).set(buildLightweightSettingsPayload(), { merge: true });
+        removeSyncTask('settings');
+        lastServerSyncAt = Date.now();
         logSync('Zapisano ustawienia floty i serwisu w chmurze.');
+        refreshSyncHeaderBadge();
       } catch (e) {
-        logSync(`BŁĄD zapisu ustawień w chmurze: [${e.code}] ${e.message}`);
+        logSync(`BŁĄD zapisu ustawień (zostaje w kolejce): [${e.code}] ${e.message}`);
+        refreshSyncHeaderBadge();
+      }
+    }
+
+    async function pushMediaToCloud(docId, kind, targetId, photoDataUrl) {
+      saveLocalCache();
+      enqueueSyncTask({ key: 'media:' + docId, type: 'upsert_media', docId, kind, targetId, photo: photoDataUrl });
+
+      if (!firebaseDb || !navigator.onLine) {
+        logSync(`Zakolejkowano zdjęcie ${docId} offline.`);
+        refreshSyncHeaderBadge();
+        return;
+      }
+      try {
+        await firebaseDb.collection(COL_MEDIA).doc(docId).set({
+          kind,
+          targetId,
+          photo: photoDataUrl,
+          updatedAt: Date.now()
+        });
+        removeSyncTask('media:' + docId);
+        lastServerSyncAt = Date.now();
+        logSync(`Zapisano zdjęcie w chmurze (${docId}).`);
+        refreshSyncHeaderBadge();
+      } catch (e) {
+        logSync(`BŁĄD zapisu zdjęcia (${docId}): [${e.code}] ${e.message}`);
+        refreshSyncHeaderBadge();
+      }
+    }
+
+    async function flushSyncQueue(silent = false) {
+      if (isFlushingQueue || syncQueue.length === 0 || !firebaseDb || !navigator.onLine) {
+        refreshSyncHeaderBadge();
+        return;
+      }
+      isFlushingQueue = true;
+      refreshSyncHeaderBadge();
+      logSync(`Wysyłanie kolejki offline (${syncQueue.length} zadań)...`);
+
+      try {
+        const snapshotTasks = [...syncQueue];
+        for (const task of snapshotTasks) {
+          try {
+            if (task.type === 'upsert_op' && task.op) {
+              const latestOp = state.operations.find(o => o.id === task.op.id) || task.op;
+              await firebaseDb.collection(COL_OPERATIONS).doc(latestOp.id).set(cleanForFirestore(latestOp));
+              removeSyncTask(task.key);
+            } else if (task.type === 'delete_op' && task.id) {
+              await firebaseDb.collection(COL_OPERATIONS).doc(task.id).delete();
+              removeSyncTask(task.key);
+            } else if (task.type === 'upsert_settings') {
+              await firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).set(buildLightweightSettingsPayload(), { merge: true });
+              removeSyncTask(task.key);
+            } else if (task.type === 'upsert_media' && task.docId) {
+              await firebaseDb.collection(COL_MEDIA).doc(task.docId).set({
+                kind: task.kind,
+                targetId: task.targetId,
+                photo: task.photo,
+                updatedAt: Date.now()
+              });
+              removeSyncTask(task.key);
+            } else {
+              removeSyncTask(task.key);
+            }
+          } catch (itemErr) {
+            logSync(`Nie udało się wysłać ${task.key}: [${itemErr.code}] ${itemErr.message}`);
+          }
+        }
+        lastServerSyncAt = Date.now();
+        if (syncQueue.length === 0) {
+          logSync('Kolejka offline została w 100% wysłana do chmury!');
+          if (!silent) showToast('Zsynchronizowano kolejkę offline z chmurą!');
+        }
+      } finally {
+        isFlushingQueue = false;
+        refreshSyncHeaderBadge();
       }
     }
 
     async function forcePullFromCloud() {
       if (!firebaseDb) return showToast('Brak połączenia z Firebase.');
       try {
+        if (syncQueue.length > 0) {
+          await flushSyncQueue(true);
+        }
         logSync('Wymuszam pobranie z serwera (source: server)...');
         const snap = await firebaseDb.collection(COL_OPERATIONS).get({ source: 'server' });
         const remoteOps = [];
-        snap.forEach((doc) => remoteOps.push(normalizeOperation(doc.id, doc.data())));
+        snap.forEach((doc) => {
+          if (!deletedTombstones[doc.id]) {
+            remoteOps.push(normalizeOperation(doc.id, doc.data()));
+          }
+        });
         remoteOps.sort((a, b) => b.timestamp - a.timestamp);
         state.operations = remoteOps;
 
+        const existingPhotos = new Map(state.vehicles.map(v => [v.id, v.photo || '']));
         const setDoc = await firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).get({ source: 'server' });
         if (setDoc.exists) {
           const d = setDoc.data();
-          if (Array.isArray(d.vehicles) && d.vehicles.length) state.vehicles = normalizeVehiclesList(d.vehicles);
+          if (Array.isArray(d.vehicles) && d.vehicles.length) {
+            const norm = normalizeVehiclesList(d.vehicles);
+            norm.forEach(v => {
+              if (!v.photo && existingPhotos.get(v.id)) v.photo = existingPhotos.get(v.id);
+            });
+            state.vehicles = norm;
+          }
           if (Array.isArray(d.serviceLogs)) state.serviceLogs = d.serviceLogs;
         }
 
+        const mediaSnap = await firebaseDb.collection(COL_MEDIA).get({ source: 'server' });
+        mediaSnap.forEach((doc) => {
+          const d = doc.data();
+          if (!d || !d.photo) return;
+          if (d.kind === 'vehicle' && d.targetId) {
+            const veh = state.vehicles.find(v => v.id === d.targetId);
+            if (veh) veh.photo = d.photo;
+          } else if (d.kind === 'user' && d.targetId) {
+            state.userPhotos[d.targetId] = d.photo;
+          }
+        });
+
+        lastServerSyncAt = Date.now();
+        isServerConnected = true;
+        serverOpsCount = remoteOps.length;
         saveLocalCache();
         renderAll();
-        setSyncBadge('online', `Live (${remoteOps.length})`);
-        logSync(`Pobrano z serwera: ${remoteOps.length} operacji.`);
+        refreshSyncHeaderBadge();
+        logSync(`Pobrano z serwera: ${remoteOps.length} operacji + media.`);
         showToast(`Pobrano ${remoteOps.length} operacji z chmury!`);
       } catch (e) {
         logSync(`BŁĄD pobierania z serwera: [${e.code}] ${e.message}`);
@@ -2675,18 +3039,25 @@
           batch.set(ref, cleanForFirestore(op));
         }
         const settingsRef = firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS);
-        batch.set(settingsRef, cleanForFirestore({
-          vehicles: state.vehicles,
-          serviceLogs: state.serviceLogs,
-          userPhotos: state.userPhotos || {},
-          pinCode: getActivePin(),
-          lowFuelThreshold: getLowFuelThreshold(),
-          users: USERS,
-          capacity: TANK_CAPACITY,
-          updatedAt: Date.now()
-        }), { merge: true });
+        batch.set(settingsRef, buildLightweightSettingsPayload(), { merge: true });
         await batch.commit();
-        logSync(`Wysłano paczkę ${state.operations.length} operacji do chmury.`);
+
+        // Wyślij także wszystkie zdjęcia do kolekcji COL_MEDIA
+        for (const v of state.vehicles) {
+          if (v.photo && v.photo.length > 30) {
+            await pushMediaToCloud('veh_' + v.id, 'vehicle', v.id, v.photo);
+          }
+        }
+        for (const [uName, photo] of Object.entries(state.userPhotos || {})) {
+          if (photo && photo.length > 30) {
+            await pushMediaToCloud('usr_' + encodeURIComponent(uName), 'user', uName, photo);
+          }
+        }
+
+        syncQueue = [];
+        saveSyncQueue();
+        lastServerSyncAt = Date.now();
+        logSync(`Wysłano paczkę ${state.operations.length} operacji + zdjęcia do chmury.`);
         if (!silent) showToast('Wysłano wszystkie dane do chmury!');
       } catch (e) {
         logSync(`BŁĄD wysyłania paczki: [${e.code}] ${e.message}`);
@@ -2696,8 +3067,28 @@
 
     function reconnectFirebase() {
       initRealtimeSync();
+      flushSyncQueue(false);
       showToast('Ponawiam połączenie z Firestore...');
     }
+
+    // Automatyczna synchronizacja po powrocie zasięgu lub powrocie aplikacji na pierwszy plan
+    window.addEventListener('online', () => {
+      logSync('Wykryto powrót internetu (online) — wysyłam kolejkę...');
+      refreshSyncHeaderBadge();
+      flushSyncQueue(false);
+    });
+
+    window.addEventListener('offline', () => {
+      logSync('Utracono połączenie z internetem (tryb offline).');
+      refreshSyncHeaderBadge();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (syncQueue.length > 0) flushSyncQueue(true);
+        refreshSyncHeaderBadge();
+      }
+    });
 
     // =========================================================
     // 4. Core Calculations (Tank Level & Per-User Limits)
@@ -2929,9 +3320,10 @@
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
           if (!state.userPhotos) state.userPhotos = {};
-          state.userPhotos[targetUser] = canvas.toDataURL('image/jpeg', 0.68);
+          const photoData = canvas.toDataURL('image/jpeg', 0.68);
+          state.userPhotos[targetUser] = photoData;
           renderAll();
-          await pushSettingsToCloud();
+          await pushMediaToCloud('usr_' + encodeURIComponent(targetUser), 'user', targetUser, photoData);
           showToast(`Zapisano zdjęcie dla: ${targetUser}`);
           pendingPhotoUserName = null;
         };
@@ -3163,8 +3555,7 @@
 
       renderAll();
       showRefuelSuccessBanner(op.user, op.vehicleName, op.liters, op.counter);
-      await pushOperationToCloud(op);
-      if (counterChanged) await pushSettingsToCloud();
+      await pushRefuelAtomicToCloud(op, counterChanged);
     }
 
     function renderDeliverySplits() {
@@ -4126,7 +4517,7 @@
           if (veh) {
             veh.photo = compressedDataUrl;
             renderAll();
-            await pushSettingsToCloud();
+            await pushMediaToCloud('veh_' + veh.id, 'vehicle', veh.id, compressedDataUrl);
             showToast(`Zapisano i zsynchronizowano zdjęcie: ${veh.name}`);
           }
           pendingPhotoVehicleId = null;
@@ -4224,6 +4615,12 @@
     }
 
     function openFirebaseModal() {
+      updateDiagBox(
+        isServerConnected
+          ? `✅ Połączono na żywo z chmurą <strong>tankowanie2500</strong>.<br>Liczba operacji w bazie: <strong>${state.operations.length}</strong>.`
+          : `⏳ Sprawdzanie połączenia z projektem <strong>tankowanie2500</strong>...`,
+        !isServerConnected && !navigator.onLine
+      );
       document.getElementById('firebaseModal').classList.add('open');
     }
 
@@ -4318,7 +4715,7 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v39',
+        version: 'v40',
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
@@ -4584,7 +4981,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v39</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v39</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v40</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v40</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
