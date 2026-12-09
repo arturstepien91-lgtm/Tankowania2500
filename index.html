@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v38 — Synchronizacja Live</title>
+  <title>Tankowania2500 v39 — Synchronizacja Live</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -416,15 +416,17 @@
     }
 
     .veh-tile {
+      position: relative;
       background: var(--bg-input);
       border: 2px solid var(--border);
-      border-radius: 13px;
+      border-radius: 14px;
       padding: 9px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       gap: 7px;
-      transition: all 0.15s ease;
+      transition: all 0.18s ease;
+      opacity: 0.78;
     }
 
     .veh-tile:active {
@@ -432,9 +434,26 @@
     }
 
     .veh-tile.active {
-      border-color: var(--accent);
-      background: rgba(245, 158, 11, 0.14);
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.25);
+      opacity: 1;
+      border: 3px solid #fbbf24;
+      background: linear-gradient(165deg, rgba(245, 158, 11, 0.34) 0%, rgba(217, 119, 6, 0.18) 100%);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35), 0 8px 24px rgba(245, 158, 11, 0.45);
+      transform: translateY(-2px) scale(1.015);
+    }
+
+    .veh-tile.active::after {
+      content: "✓ WYBRANY";
+      position: absolute;
+      top: 13px;
+      right: 13px;
+      background: #fbbf24;
+      color: #0b1120;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
     }
 
     .veh-tile-img {
@@ -560,8 +579,9 @@
     }
 
     .user-chip {
+      position: relative;
       padding: 9px;
-      border-radius: 13px;
+      border-radius: 14px;
       border: 2px solid var(--border);
       background: var(--bg-input);
       color: var(--text);
@@ -570,7 +590,8 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      transition: all 0.15s ease;
+      transition: all 0.18s ease;
+      opacity: 0.78;
     }
 
     .user-chip:active {
@@ -591,21 +612,45 @@
     }
 
     .user-chip.over-limit {
-      border-color: rgba(239, 68, 68, 0.8);
-      background: rgba(239, 68, 68, 0.15);
-      box-shadow: 0 0 14px rgba(239, 68, 68, 0.28);
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(239, 68, 68, 0.14);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
     }
 
     .user-chip.active {
-      border-color: var(--accent);
-      background: rgba(245, 158, 11, 0.15);
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
+      opacity: 1;
+      border: 3px solid #fbbf24;
+      background: linear-gradient(165deg, rgba(245, 158, 11, 0.36) 0%, rgba(217, 119, 6, 0.18) 100%);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35), 0 8px 24px rgba(245, 158, 11, 0.45);
+      transform: translateY(-2px) scale(1.015);
+    }
+
+    .user-chip.active::after {
+      content: "✓ TANKUJE";
+      position: absolute;
+      top: 13px;
+      right: 13px;
+      background: #fbbf24;
+      color: #0b1120;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
     }
 
     .user-chip.active.over-limit {
-      border-color: #ef4444;
-      background: rgba(239, 68, 68, 0.25);
-      box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+      opacity: 1;
+      border: 3px solid #f87171;
+      background: linear-gradient(165deg, rgba(239, 68, 68, 0.38) 0%, rgba(185, 28, 28, 0.22) 100%);
+      box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.4), 0 8px 24px rgba(239, 68, 68, 0.5);
+      transform: translateY(-2px) scale(1.015);
+    }
+
+    .user-chip.active.over-limit::after {
+      background: #ef4444;
+      color: #ffffff;
     }
 
     .user-chip-name {
@@ -1288,7 +1333,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v38</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v39</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1927,7 +1972,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v38 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v39 • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -1939,7 +1984,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v38",
+        name: "Tankowania2500 v39",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -4273,7 +4318,7 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v38',
+        version: 'v39',
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
@@ -4539,7 +4584,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v38</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v38</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v39</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v39</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Limity i rozliczenia</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Limit ON</th><th>Zatankowano</th><th>Saldo</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);

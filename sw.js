@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tankowania2500-v38-two-step-click';
+const CACHE_NAME = 'tankowania2500-v39-bold-highlight';
 const CORE_ASSETS = [
   './',
   './index.html',
