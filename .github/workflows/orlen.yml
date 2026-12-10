@@ -1,0 +1,37 @@
+name: Aktualizacja ceny Orlen
+
+on:
+  schedule:
+    # Uruchamia się codziennie o 6:00 rano UTC (7:00 w Polsce zimą / 8:00 latem)
+    - cron: '0 6 * * *'
+  workflow_dispatch: # Pozwala też uruchomić skrypt ręcznie przyciskiem w zakładce Actions
+
+permissions:
+  contents: write
+
+jobs:
+  update-price:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalacja bibliotek
+        run: |
+          pip install requests beautifulsoup4
+
+      - name: Uruchomienie skryptu pobierz_orlen.py
+        run: python pobierz_orlen.py
+
+      - name: Zapisanie zmian w repozytorium
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add cena.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja ceny Orlen" && git push)
