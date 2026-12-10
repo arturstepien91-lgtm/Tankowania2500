@@ -1290,6 +1290,85 @@
     .visual-tank-stat-line strong {
       color: var(--text);
     }
+  
+    /* Orlen Hurt Ticker Bar */
+    .orlen-ticker-bar {
+      background: #080d1a;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .orlen-ticker-bar:active {
+      background: #131c31;
+    }
+    .orlen-ticker-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .orlen-ticker-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .orlen-badge {
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 5px;
+      letter-spacing: 0.3px;
+    }
+    .orlen-price-val {
+      color: var(--green);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .orlen-ticker-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+    .orlen-diff-pill {
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+    }
+    .orlen-diff-save {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .orlen-diff-loss {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+    .orlen-ticker-details {
+      display: none;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .orlen-ticker-details.open {
+      display: flex;
+    }
+
   </style>
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
@@ -1348,6 +1427,28 @@
       </button>
     </div>
   </header>
+
+  <!-- Belka notowań hurtowych ON (Orlen) -->
+  <div id="orlenTickerBar" class="orlen-ticker-bar" onclick="toggleOrlenDetails()" title="Kliknij, aby rozwinąć szczegóły netto / brutto 2500L">
+    <div class="orlen-ticker-main">
+      <div class="orlen-ticker-left">
+        <span class="orlen-badge">ORLEN HURT</span>
+        <span id="orlenBruttoVal" class="orlen-price-val">--,-- zł/L</span>
+        <span style="color: var(--text-muted); font-size: 10.5px;">brutto</span>
+      </div>
+      <div class="orlen-ticker-right">
+        <span id="orlenDiffBadge" class="orlen-diff-pill" style="display:none;"></span>
+        <span id="orlenDateVal">brak danych</span>
+        <span id="orlenArrow" style="font-size: 9px;">▼</span>
+      </div>
+    </div>
+    <div id="orlenTickerDetails" class="orlen-ticker-details">
+      <span>Netto: <strong id="orlenNettoVal" style="color: var(--text);">--,-- zł/L</strong></span>
+      <span>2500 L brutto: <strong id="orlen2500Val" style="color: var(--accent);">-- zł</strong></span>
+      <span id="orlenSourceVal" style="font-size: 10.5px;">Źródło: —</span>
+    </div>
+  </div>
+
 
   <div id="toast" class="toast"></div>
 
@@ -3202,6 +3303,7 @@
       renderHistory();
       renderSettlements();
       renderFleetAndService();
+      renderOrlenTicker();
     }
 
     function renderTankOverview() {
@@ -5473,7 +5575,99 @@
       showToast('Wyeksportowano raport statystyk (.html)!');
     }
 
+    
+    // =========================================================
+    // Orlen Hurt Ticker (offline-first + auto-sync z cena.json)
+    // =========================================================
+    let latestOrlenData = null;
+
+    function toggleOrlenDetails() {
+      const det = document.getElementById('orlenTickerDetails');
+      const arr = document.getElementById('orlenArrow');
+      if (!det) return;
+      const isOpen = det.classList.toggle('open');
+      if (arr) arr.textContent = isOpen ? '▲' : '▼';
+    }
+
+    function getLastDeliveryPrice() {
+      if (!state || !Array.isArray(state.operations)) return 0;
+      const deliveries = state.operations
+        .filter(op => op.type === 'delivery' && Number(op.pricePerLiter) > 0)
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      if (deliveries.length > 0) return Number(deliveries[0].pricePerLiter);
+      return typeof getAverageFuelPrice === 'function' ? getAverageFuelPrice() : 0;
+    }
+
+    function renderOrlenTicker() {
+      const elBrutto = document.getElementById('orlenBruttoVal');
+      const elNetto = document.getElementById('orlenNettoVal');
+      const el2500 = document.getElementById('orlen2500Val');
+      const elData = document.getElementById('orlenDateVal');
+      const elSrc = document.getElementById('orlenSourceVal');
+      const elDiff = document.getElementById('orlenDiffBadge');
+
+      if (!elBrutto || !latestOrlenData || !latestOrlenData.brutto_1l) return;
+
+      const brutto = Number(latestOrlenData.brutto_1l);
+      const netto = Number(latestOrlenData.netto_1l || (brutto / 1.23));
+      const full2500 = Number(latestOrlenData.pelny_zbiornik_2500 || (brutto * 2500));
+
+      elBrutto.textContent = brutto.toFixed(2).replace('.', ',') + ' zł/L';
+      if (elNetto) elNetto.textContent = netto.toFixed(2).replace('.', ',') + ' zł/L';
+      if (el2500) el2500.textContent = Math.round(full2500).toLocaleString('pl-PL') + ' zł';
+      if (elData) elData.textContent = latestOrlenData.data || '';
+      if (elSrc) elSrc.textContent = 'Źródło: ' + (latestOrlenData.zrodlo || 'ORLEN');
+
+      if (elDiff) {
+        const myPrice = getLastDeliveryPrice();
+        if (myPrice > 0) {
+          const diff = brutto - myPrice;
+          if (Math.abs(diff) >= 0.01) {
+            elDiff.style.display = 'inline-block';
+            if (diff > 0) {
+              elDiff.className = 'orlen-diff-pill orlen-diff-save';
+              elDiff.textContent = `Taniej o ${diff.toFixed(2).replace('.', ',')} zł`;
+              elDiff.title = `Twoja ostatnia dostawa (${myPrice.toFixed(2)} zł/L) jest tańsza od dzisiejszego hurtu Orlenu`;
+            } else {
+              elDiff.className = 'orlen-diff-pill orlen-diff-loss';
+              elDiff.textContent = `Drożej o ${Math.abs(diff).toFixed(2).replace('.', ',')} zł`;
+              elDiff.title = `Dzisiejszy hurt Orlenu jest tańszy od Twojej ostatniej dostawy (${myPrice.toFixed(2)} zł/L)`;
+            }
+          } else {
+            elDiff.style.display = 'none';
+          }
+        } else {
+          elDiff.style.display = 'none';
+        }
+      }
+    }
+
+    async function initOrlenTicker() {
+      try {
+        const cached = localStorage.getItem('tankowania2500_orlen_cache');
+        if (cached) {
+          latestOrlenData = JSON.parse(cached);
+          renderOrlenTicker();
+        }
+      } catch (e) {}
+
+      try {
+        const res = await fetch('./cena.json?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.brutto_1l) {
+            latestOrlenData = data;
+            localStorage.setItem('tankowania2500_orlen_cache', JSON.stringify(data));
+            renderOrlenTicker();
+          }
+        }
+      } catch (e) {
+        // Offline - zostaje ostatni zapis z pamięci telefonu
+      }
+    }
+
     // Boot
+    initOrlenTicker();
     initPinGate();
     updatePushStatusUi();
     renderDeliverySplits();
