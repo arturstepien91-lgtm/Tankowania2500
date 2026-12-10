@@ -3,42 +3,61 @@ import json
 from datetime import datetime
 from playwright.sync_api import sync_playwright
 
+def kliknij_cookies(page):
+    for tekst_przycisku in ['Akceptuj', 'Zaakceptuj', 'Zgadzam się', 'Accept', 'Rozumiem']:
+        try:
+            btn = page.get_by_role("button", name=re.compile(tekst_przycisku, re.I)).first
+            if btn.is_visible(timeout=1500):
+                btn.click(timeout=2000)
+                page.wait_for_timeout(1000)
+                break
+        except Exception:
+            pass
+
+def wyciagnij_kwote(tekst, wzorzec):
+    match = re.search(wzorzec, tekst, re.S | re.I)
+    if match:
+        raw = match.group(1).replace(' ', '').replace('\xa0', '').replace(',', '.')
+        try:
+            kwota = float(raw)
+            if 3500 < kwota < 12000:
+                return kwota
+        except ValueError:
+            pass
+    return None
+
 def szukaj_ceny_playwright():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
             user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-            locale='pl-PL'
+            locale='pl-PL',
+            timezone_id='Europe/Warsaw'
         )
         page = context.new_page()
 
-        # Próba 1: Bezpośrednio oficjalna tabela Orlenu (renderowana w Chromium)
-        try:
-            page.goto('https://www.orlen.pl/pl/dla-biznesu/hurtowe-ceny-paliw', timeout=45000, wait_until='networkidle')
-            page.wait_for_timeout(3000)
-            tekst = page.inner_text('body')
-            match = re.search(r'Ekodiesel.*?(\d[\d\s\xa0]{2,5}[,\.]\d{2})', tekst, re.S | re.I)
-            if match:
-                kwota = float(match.group(1).replace(' ', '').replace('\xa0', '').replace(',', '.'))
-                if 3500 < kwota < 12000:
-                    browser.close()
-                    return kwota, 'ORLEN'
-        except Exception as e:
-            print(f"Orlen Playwright błąd: {e}")
+        zrodla = [
+            ('ORLEN', 'https://www.orlen.pl/pl/dla-biznesu/hurtowe-ceny-paliw', r'Ekodiesel.*?(\d[\d\s\xa0]{2,5}[,\.]\d{2})'),
+            ('ORLEN (e-petrol)', 'https://www.e-petrol.pl/notowania/rynek-krajowy/ceny-rafinerii', r'ON\s*Ekodiesel.*?(\d[\d\s\xa0]{2,5}[,\.]\d{2})'),
+            ('ORLEN (Autocentrum)', 'https://www.autocentrum.pl/paliwa/ceny-paliw/hurtowe/', r'(?:Ekodiesel|Olej nap[eę]dowy).*?(\d[\d\s\xa0]{2,5}[,\.]\d{2})')
+        ]
 
-        # Próba 2: e-petrol.pl w prawdziwej przeglądarce
-        try:
-            page.goto('https://www.e-petrol.pl/notowania/rynek-krajowy/ceny-rafinerii', timeout=45000, wait_until='domcontentloaded')
-            page.wait_for_timeout(4000)
-            tekst = page.inner_text('body')
-            match = re.search(r'ON\s*Ekodiesel.*?(\d[\d\s\xa0]{2,5}[,\.]\d{2})', tekst, re.S | re.I)
-            if match:
-                kwota = float(match.group(1).replace(' ', '').replace('\xa0', '').replace(',', '.'))
-                if 3500 < kwota < 12000:
+        for nazwa, url, wzorzec in zrodla:
+            try:
+                print(f"--- Sprawdzam: {nazwa} ({url}) ---")
+                page.goto(url, timeout=45000, wait_until='domcontentloaded')
+                page.wait_for_timeout(3500)
+                kliknij_cookies(page)
+                page.wait_for_timeout(2000)
+                tekst = page.inner_text('body')
+                print(f"Tytuł strony: {page.title()}")
+                print(f"Fragment tekstu: {tekst[:400]!r}")
+                kwota = wyciagnij_kwote(tekst, wzorzec)
+                if kwota:
                     browser.close()
-                    return kwota, 'ORLEN (e-petrol)'
-        except Exception as e:
-            print(f"e-petrol Playwright błąd: {e}")
+                    return kwota, nazwa
+            except Exception as e:
+                print(f"Błąd przy {nazwa}: {e}")
 
         browser.close()
     return None, None
