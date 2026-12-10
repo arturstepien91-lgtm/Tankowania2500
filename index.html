@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v41 — Elastyczne Limity & Statystyki PRO</title>
+  <title>Tankowania2500 v42 PRO — Stabilna synchronizacja i pełne kopie</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -1419,7 +1419,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v41</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v42 PRO</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1937,8 +1937,7 @@
       </div>
       <pre class="diag-log" id="firebaseLogBox">Inicjalizacja logów...</pre>
       <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
-        Jeśli widzisz błąd <code>permission-denied</code>, wejdź w konsolę Firebase → <strong>Firestore Database → Rules</strong> i wklej:<br>
-        <code>rules_version = '2'; service cloud.firestore { match /databases/{database}/documents { match /{document=**} { allow read, write: if true; } } }</code>
+        Jeśli widzisz błąd <code>permission-denied</code>, sprawdź konfigurację uwierzytelniania i reguły Firestore. <strong>Nie ustawiaj</strong> <code>allow read, write: if true</code> — taka reguła publicznie otwiera całą bazę. Ta wersja nie zmienia zdalnych reguł Firebase.
       </p>
       <div style="display:flex; gap:8px; margin-bottom:8px;">
         <button type="button" class="btn btn-green" style="flex:1;" onclick="forcePullFromCloud()">⬇️ Pobierz z chmury</button>
@@ -2094,7 +2093,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v41 • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v42 PRO • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -2106,7 +2105,7 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v41",
+        name: "Tankowania2500 v42 PRO",
         short_name: "Tankowania2500",
         start_url: "./index.html",
         display: "standalone",
@@ -2386,7 +2385,8 @@
     // =========================================================
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
-    const STORAGE_KEY = 'zbiornik_on_2500_v36';
+    const STORAGE_KEY = 'zbiornik_on_2500_v36'; // Klucz bez zmian — zachowuje zgodność ze starszymi instalacjami.
+    const APP_VERSION = 'v42 PRO';
     const SYNC_QUEUE_KEY = 'zbiornik_on_2500_sync_queue_v1';
     const TOMBSTONES_KEY = 'zbiornik_on_2500_tombstones_v1';
     const TANK_CAPACITY = 2500;
@@ -2463,13 +2463,13 @@
       try {
         const raw = localStorage.getItem(TOMBSTONES_KEY);
         const obj = raw ? JSON.parse(raw) : {};
-        const now = Date.now();
         const cleaned = {};
-        if (obj && typeof obj === 'object') {
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          // Nie wygaszamy lokalnych znaczników usunięcia po 7 dniach.
+          // Stare urządzenie wracające po dłuższym offline nie może wskrzesić skasowanego wpisu.
           Object.keys(obj).forEach(id => {
-            if (now - Number(obj[id] || 0) < 7 * 24 * 3600 * 1000) {
-              cleaned[id] = Number(obj[id]);
-            }
+            const stamp = Number(obj[id]);
+            if (id && Number.isFinite(stamp) && stamp > 0) cleaned[id] = stamp;
           });
         }
         return cleaned;
@@ -2485,12 +2485,17 @@
     }
 
     function enqueueSyncTask(task) {
-      // Deduplikacja po kluczu zadania (np. op:id, del:id, settings, media:docId)
-      syncQueue = syncQueue.filter(t => t.key !== task.key);
-      syncQueue.push({
-        ...task,
-        queuedAt: Date.now()
-      });
+      // Jedno aktualne zadanie na klucz. Usunięcie zawsze wygrywa z oczekującym zapisem.
+      if (!task || !task.key || !task.type) {
+        logSync('Pominięto nieprawidłowe zadanie synchronizacji.');
+        return;
+      }
+      if (task.type === 'delete_op' && task.id) {
+        syncQueue = syncQueue.filter(t => t.key !== 'op:' + task.id && t.key !== task.key);
+      } else {
+        syncQueue = syncQueue.filter(t => t.key !== task.key);
+      }
+      syncQueue.push({ ...task, queuedAt: Date.now(), attempts: Number(task.attempts || 0) });
       saveSyncQueue();
     }
 
@@ -2775,7 +2780,7 @@
             logSync(`BŁĄD onSnapshot (${COL_OPERATIONS}): [${error.code}] ${error.message}`);
             if (error.code === 'permission-denied') {
               setSyncBadge('error', 'Brak uprawnień');
-              updateDiagBox('⚠️ <strong>Odmowa dostępu (permission-denied):</strong> Reguły bezpieczeństwa w konsoli Firebase blokują odczyt/zapis! Zmień reguły w Firestore na <code>allow read, write: if true;</code>.', true);
+              updateDiagBox('⚠️ <strong>Odmowa dostępu (permission-denied):</strong> Reguły bezpieczeństwa w konsoli Firebase blokują odczyt/zapis! Skonfiguruj bezpieczne uwierzytelnianie i reguły Firestore; nie otwieraj bazy publicznie.', true);
             } else {
               setSyncBadge('error', 'Błąd Sync');
               updateDiagBox(`Błąd połączenia z Firestore: <strong>${error.code || 'unknown'}</strong> — ${error.message}`, true);
@@ -2790,10 +2795,11 @@
               const data = doc.data();
               const incomingVehicles = data.vehicles || data.pojazdy;
               const incomingServices = data.serviceLogs || data.serwis;
+              const hasPendingSettings = syncQueue.some(t => t.key === 'settings');
               let changed = false;
               let migratedPhotos = [];
 
-              if (Array.isArray(incomingVehicles) && incomingVehicles.length > 0) {
+              if (!hasPendingSettings && Array.isArray(incomingVehicles) && incomingVehicles.length > 0) {
                 const existingPhotos = new Map(state.vehicles.map(v => [v.id, v.photo || '']));
                 const normalized = normalizeVehiclesList(incomingVehicles);
 
@@ -2807,20 +2813,11 @@
                 });
 
                 // Jeśli mamy niewysłaną aktualizację licznika w kolejce, zachowaj wyższy lokalny licznik
-                const hasPendingSettings = syncQueue.some(t => t.key === 'settings');
-                if (hasPendingSettings) {
-                  const localCounters = new Map(state.vehicles.map(v => [v.id, Number(v.counter || 0)]));
-                  normalized.forEach(v => {
-                    const lc = localCounters.get(v.id) || 0;
-                    if (lc > Number(v.counter || 0)) v.counter = lc;
-                  });
-                }
-
                 state.vehicles = normalized;
                 changed = true;
               }
 
-              if (Array.isArray(incomingServices)) {
+              if (!hasPendingSettings && Array.isArray(incomingServices)) {
                 state.serviceLogs = incomingServices;
                 changed = true;
               }
@@ -3049,22 +3046,44 @@
       isFlushingQueue = true;
       refreshSyncHeaderBadge();
       logSync(`Wysyłanie kolejki offline (${syncQueue.length} zadań)...`);
-
+      let sent = 0;
+      let failed = 0;
       try {
+        // Pracujemy na migawce, ale przed każdym zapisem sprawdzamy, czy zadanie nadal istnieje.
+        // Dzięki temu nowe usunięcie nie zostanie nadpisane starszym zapisem z migawki.
         const snapshotTasks = [...syncQueue];
         for (const task of snapshotTasks) {
+          if (!syncQueue.some(t => t.key === task.key)) continue;
           try {
             if (task.type === 'upsert_op' && task.op) {
+              if (deletedTombstones[task.op.id]) {
+                removeSyncTask(task.key);
+                continue;
+              }
               const latestOp = state.operations.find(o => o.id === task.op.id) || task.op;
               await firebaseDb.collection(COL_OPERATIONS).doc(latestOp.id).set(cleanForFirestore(latestOp));
+              removeSyncTask(task.key);
+              sent++;
+            } else if (task.type === 'upsert_all_operations') {
+              // Firestore dopuszcza maksymalnie 500 zapisów w batchu; zostawiamy margines bezpieczeństwa.
+              const allOps = state.operations.filter(op => op && op.id && !deletedTombstones[op.id]);
+              for (let offset = 0; offset < allOps.length; offset += 400) {
+                const chunk = allOps.slice(offset, offset + 400);
+                const batch = firebaseDb.batch();
+                chunk.forEach(op => batch.set(firebaseDb.collection(COL_OPERATIONS).doc(op.id), cleanForFirestore(op)));
+                await batch.commit();
+                sent += chunk.length;
+              }
               removeSyncTask(task.key);
             } else if (task.type === 'delete_op' && task.id) {
               await firebaseDb.collection(COL_OPERATIONS).doc(task.id).delete();
               removeSyncTask(task.key);
+              sent++;
             } else if (task.type === 'upsert_settings') {
               await firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS).set(buildLightweightSettingsPayload(), { merge: true });
               removeSyncTask(task.key);
-            } else if (task.type === 'upsert_media' && task.docId) {
+              sent++;
+            } else if (task.type === 'upsert_media' && task.docId && task.photo) {
               await firebaseDb.collection(COL_MEDIA).doc(task.docId).set({
                 kind: task.kind,
                 targetId: task.targetId,
@@ -3072,21 +3091,36 @@
                 updatedAt: Date.now()
               });
               removeSyncTask(task.key);
+              sent++;
             } else {
-              removeSyncTask(task.key);
+              // Nieznane lub uszkodzone zadanie pozostaje w kolejce do diagnostyki — nie kasujemy go po cichu.
+              failed++;
+              logSync(`Nieznany typ zadania ${task.key}; pozostawiono w kolejce.`);
             }
           } catch (itemErr) {
-            logSync(`Nie udało się wysłać ${task.key}: [${itemErr.code}] ${itemErr.message}`);
+            failed++;
+            const current = syncQueue.find(t => t.key === task.key);
+            if (current) {
+              current.attempts = Number(current.attempts || 0) + 1;
+              current.lastError = String(itemErr.code || itemErr.message || 'unknown').slice(0, 180);
+              saveSyncQueue();
+            }
+            logSync(`Nie udało się wysłać ${task.key}: [${itemErr.code || 'unknown'}] ${itemErr.message || itemErr}`);
           }
         }
-        lastServerSyncAt = Date.now();
+        if (sent > 0) lastServerSyncAt = Date.now();
         if (syncQueue.length === 0) {
           logSync('Kolejka offline została w 100% wysłana do chmury!');
           if (!silent) showToast('Zsynchronizowano kolejkę offline z chmurą!');
+        } else {
+          logSync(`Synchronizacja częściowa: wysłano ${sent}, pozostało ${syncQueue.length}${failed ? `, błędy ${failed}` : ''}.`);
         }
       } finally {
         isFlushingQueue = false;
         refreshSyncHeaderBadge();
+        updateDiagBox(syncQueue.length
+          ? `⏳ Synchronizacja niepełna. Wysłane zadania: <strong>${sent}</strong>; pozostało: <strong>${syncQueue.length}</strong>.`
+          : `✅ Wszystkie zadania synchronizacji zostały wysłane: <strong>${sent}</strong>.`);
       }
     }
 
@@ -3149,39 +3183,39 @@
 
     async function forcePushAllToCloud(silent = false) {
       if (!firebaseDb) {
-        if (!silent) showToast('Brak połączenia z Firebase.');
-        return;
+        if (!silent) showToast('Brak połączenia z Firebase. Dane pozostają lokalnie.');
+        return false;
       }
       try {
-        const batch = firebaseDb.batch();
-        for (const op of state.operations) {
-          const ref = firebaseDb.collection(COL_OPERATIONS).doc(op.id);
-          batch.set(ref, cleanForFirestore(op));
-        }
-        const settingsRef = firebaseDb.collection(COL_SETTINGS).doc(DOC_SETTINGS);
-        batch.set(settingsRef, buildLightweightSettingsPayload(), { merge: true });
-        await batch.commit();
-
-        // Wyślij także wszystkie zdjęcia do kolekcji COL_MEDIA
+        // Nie używamy jednego WriteBatch dla całej floty: Firestore ma limit 500 zapisów/batch.
+        // Pełne wysłanie przechodzi przez trwałą kolejkę i nie kasuje zadań, których nie potwierdził serwer.
+        enqueueSyncTask({ key: 'full:operations', type: 'upsert_all_operations' });
+        Object.keys(deletedTombstones).forEach(id => {
+          enqueueSyncTask({ key: 'del:' + id, type: 'delete_op', id });
+        });
+        enqueueSyncTask({ key: 'settings', type: 'upsert_settings' });
         for (const v of state.vehicles) {
           if (v.photo && v.photo.length > 30) {
-            await pushMediaToCloud('veh_' + v.id, 'vehicle', v.id, v.photo);
+            const docId = 'veh_' + v.id;
+            enqueueSyncTask({ key: 'media:' + docId, type: 'upsert_media', docId, kind: 'vehicle', targetId: v.id, photo: v.photo });
           }
         }
         for (const [uName, photo] of Object.entries(state.userPhotos || {})) {
           if (photo && photo.length > 30) {
-            await pushMediaToCloud('usr_' + encodeURIComponent(uName), 'user', uName, photo);
+            const docId = 'usr_' + encodeURIComponent(uName);
+            enqueueSyncTask({ key: 'media:' + docId, type: 'upsert_media', docId, kind: 'user', targetId: uName, photo });
           }
         }
-
-        syncQueue = [];
-        saveSyncQueue();
-        lastServerSyncAt = Date.now();
-        logSync(`Wysłano paczkę ${state.operations.length} operacji + zdjęcia do chmury.`);
-        if (!silent) showToast('Wysłano wszystkie dane do chmury!');
+        await flushSyncQueue(true);
+        const complete = syncQueue.length === 0;
+        lastServerSyncAt = complete ? Date.now() : lastServerSyncAt;
+        logSync(`Pełna synchronizacja: ${complete ? 'zakończona' : 'niepełna'}; pozostało ${syncQueue.length} zadań.`);
+        if (!silent) showToast(complete ? 'Wysłano wszystkie dane do chmury!' : `Część danych czeka na wysłanie (${syncQueue.length}).`);
+        return complete;
       } catch (e) {
-        logSync(`BŁĄD wysyłania paczki: [${e.code}] ${e.message}`);
+        logSync(`BŁĄD pełnej synchronizacji: [${e.code || 'unknown'}] ${e.message || e}`);
         if (!silent) showToast('Błąd wysyłania: ' + (e.code || e.message));
+        return false;
       }
     }
 
@@ -5116,13 +5150,19 @@
     function exportBackupJson() {
       const payload = {
         app: 'Tankowania2500',
-        version: 'v41',
+        version: APP_VERSION,
         exportedAt: new Date().toISOString(),
         tankCapacity: TANK_CAPACITY,
         users: USERS,
+        userPhotos: state.userPhotos || {},
         vehicles: state.vehicles,
         operations: state.operations,
-        serviceLogs: state.serviceLogs
+        serviceLogs: state.serviceLogs,
+        syncQueue: syncQueue,
+        deletedTombstones: deletedTombstones,
+        localPreferences: {
+          lowFuelThreshold: localStorage.getItem(LOW_FUEL_THRESHOLD_KEY)
+        }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -5162,10 +5202,29 @@
           state.operations = ops.map((o, i) => normalizeOperation(o.id || ('op_imp_' + Date.now() + '_' + i), o)).sort((a, b) => b.timestamp - a.timestamp);
           state.serviceLogs = Array.isArray(parsed.serviceLogs) ? parsed.serviceLogs : (Array.isArray(parsed.serwis) ? parsed.serwis : state.serviceLogs);
 
+          // Odtwarzanie kopii nie usuwa oczekujących zadań z bieżącego urządzenia.
+          if (parsed.deletedTombstones && typeof parsed.deletedTombstones === 'object') {
+            deletedTombstones = { ...deletedTombstones, ...parsed.deletedTombstones };
+          }
+          // Operacje obecne w przywracanej kopii nie mogą być jednocześnie oznaczone jako usunięte.
+          state.operations.forEach(op => { if (op && op.id) delete deletedTombstones[op.id]; });
+          saveTombstones();
+          if (Array.isArray(parsed.syncQueue)) {
+            const merged = new Map(syncQueue.map(t => [t.key, t]));
+            parsed.syncQueue.forEach(t => { if (t && t.key && t.type) merged.set(t.key, t); });
+            syncQueue = Array.from(merged.values());
+            saveSyncQueue();
+          }
+          if (parsed.localPreferences && typeof parsed.localPreferences === 'object') {
+            if (parsed.localPreferences.pinCode) localStorage.setItem(PIN_STORAGE_KEY, String(parsed.localPreferences.pinCode));
+            if (parsed.localPreferences.lowFuelThreshold) localStorage.setItem(LOW_FUEL_THRESHOLD_KEY, String(parsed.localPreferences.lowFuelThreshold));
+          }
           saveLocalCache();
           renderAll();
-          await forcePushAllToCloud(true);
-          showToast(`Przywrócono ${state.operations.length} operacji z kopii JSON!`);
+          const synced = await forcePushAllToCloud(true);
+          showToast(synced
+            ? `Przywrócono ${state.operations.length} operacji i zsynchronizowano kopię.`
+            : `Przywrócono ${state.operations.length} operacji. Część danych czeka w kolejce synchronizacji.`);
         } catch (err) {
           showToast('Błąd odczytu pliku JSON: ' + err.message);
         } finally {
@@ -5568,7 +5627,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td><td>${settleTxt}</td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v41</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v41</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong> | Paliwo rolnicze (${analytics.excisePeriodLabel}): <strong>${analytics.agroExciseLiters.toFixed(1)} L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Śr. spalanie</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Elastyczne salda i dopłaty</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Przydział ON</th><th>Zatankowano</th><th>Saldo (L)</th><th>Rozliczenie PLN</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v42 PRO</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v42 PRO</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong> | Paliwo rolnicze (${analytics.excisePeriodLabel}): <strong>${analytics.agroExciseLiters.toFixed(1)} L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Śr. spalanie</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Elastyczne salda i dopłaty</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Przydział ON</th><th>Zatankowano</th><th>Saldo (L)</th><th>Rozliczenie PLN</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);

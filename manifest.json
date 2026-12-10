@@ -1,7 +1,7 @@
 {
-  "name": "Zbiornik ON 2500L",
+  "name": "Tankowania2500 v42 PRO",
   "short_name": "Zbiornik ON",
-  "description": "Wspólne rozliczanie paliwa ON 2500L — działa offline i synchronizuje się z chmurą.",
+  "description": "Zarządzanie paliwem, flotą i kosztami — wersja 42 PRO.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
