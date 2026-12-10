@@ -4,7 +4,6 @@ from datetime import datetime
 from playwright.sync_api import sync_playwright
 
 def wyciagnij_kwote_z_tekstu(tekst):
-    # Szuka liczby obok Ekodiesel (np. 4 850,00 lub 5120.00)
     for wzorzec in [
         r'Ekodiesel[^0-9]{0,80}?(\d[\d\s\xa0]{2,5}[,\.]\d{2})',
         r'Olej\s+nap[eę]dowy[^0-9]{0,80}?(\d[\d\s\xa0]{2,5}[,\.]\d{2})'
@@ -32,7 +31,6 @@ def szukaj_ceny_playwright():
         )
         page = context.new_page()
 
-        # Nasłuchujemy bezpośrednio na ruch sieciowy (API Orlenu) w tle
         def obsluz_response(response):
             try:
                 if 'orlen.pl' in response.url and response.status == 200:
@@ -46,13 +44,11 @@ def szukaj_ceny_playwright():
 
         page.on('response', obsluz_response)
 
-        # Próba 1: Oficjalna strona Orlenu (przechwycenie JSON + kliknięcie OneTrust cookies)
         try:
             print("--- Otwieram ORLEN ---")
             page.goto('https://www.orlen.pl/pl/dla-biznesu/hurtowe-ceny-paliw', timeout=45000, wait_until='networkidle')
             page.wait_for_timeout(3000)
 
-            # Klikamy oficjalny przycisk OneTrust na stronie Orlenu
             for sel in ['#onetrust-accept-btn-handler', 'button:has-text("Zezwól na wszystkie")', 'button:has-text("Akceptuj")']:
                 try:
                     if page.locator(sel).first.is_visible(timeout=1500):
@@ -62,7 +58,6 @@ def szukaj_ceny_playwright():
                 except Exception:
                     pass
 
-            # 1a. Sprawdzamy przechwycone odpowiedzi sieciowe API Orlenu
             for raw_json in przechwycone_dane:
                 kwota = wyciagnij_kwote_z_tekstu(raw_json)
                 if kwota:
@@ -70,7 +65,6 @@ def szukaj_ceny_playwright():
                     browser.close()
                     return kwota, 'ORLEN'
 
-            # 1b. Sprawdzamy wyrenderowany tekst strony po zamknięciu cookies
             tekst = page.inner_text('body')
             kwota = wyciagnij_kwote_z_tekstu(tekst)
             if kwota:
@@ -78,11 +72,10 @@ def szukaj_ceny_playwright():
                 browser.close()
                 return kwota, 'ORLEN'
             else:
-                print("Tekst Orlen po cookies:", tekst[:400]!r)
+                print("Tekst Orlen po cookies:", repr(tekst[:400]))
         except Exception as e:
             print(f"Błąd ORLEN: {e}")
 
-        # Próba 2: Bankier.pl w Chromium (notowania hurtowe PKN Orlen)
         try:
             print("--- Otwieram Bankier.pl ---")
             page.goto('https://www.bankier.pl/gospodarka/wskazniki-makroekonomiczne/ceny-hurtowe-paliw-pkn-orlen', timeout=45000, wait_until='domcontentloaded')
