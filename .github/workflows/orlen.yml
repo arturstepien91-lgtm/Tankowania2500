@@ -2,9 +2,8 @@ name: Aktualizacja ceny Orlen
 
 on:
   schedule:
-    # Uruchamia się codziennie o 6:00 rano UTC (7:00 w Polsce zimą / 8:00 latem)
     - cron: '0 6 * * *'
-  workflow_dispatch: # Pozwala też uruchomić skrypt ręcznie przyciskiem w zakładce Actions
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -22,9 +21,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Instalacja bibliotek
+      - name: Instalacja Playwright i Chromium
         run: |
-          pip install requests beautifulsoup4
+          pip install playwright
+          playwright install chromium
 
       - name: Uruchomienie skryptu pobierz_orlen.py
         run: python pobierz_orlen.py
