@@ -1,65 +1,49 @@
-import urllib.request
 import re
 import json
 from datetime import datetime
+from playwright.sync_api import sync_playwright
 
-HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-    'Accept': 'application/json, text/html, */*;q=0.8',
-    'Accept-Language': 'pl-PL,pl;q=0.9,en;q=0.8',
-    'Referer': 'https://www.orlen.pl/pl/dla-biznesu/hurtowe-ceny-paliw'
-}
+def szukaj_ceny_playwright():
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(
+            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            locale='pl-PL'
+        )
+        page = context.new_page()
 
-def pobierz_raw(url):
-    req = urllib.request.Request(url, headers=HEADERS)
-    return urllib.request.urlopen(req, timeout=20).read().decode('utf-8', errors='ignore')
-
-def szukaj_ceny_orlen():
-    # Próba 1: Oficjalne wewnętrzne API strony Orlenu (JSON)
-    api_urls = [
-        'https://www.orlen.pl/api/WholesaleFuelPrices/GetWholesaleFuelPrices',
-        'https://www.orlen.pl/pl/dla-biznesu/hurtowe-ceny-paliw?handler=WholesaleFuelPrices'
-    ]
-    for url in api_urls:
+        # Próba 1: Bezpośrednio oficjalna tabela Orlenu (renderowana w Chromium)
         try:
-            raw = pobierz_raw(url)
-            data = json.loads(raw)
-            tekst_json = json.dumps(data, ensure_ascii=False)
-            match = re.search(r'Ekodiesel.*?(\d{4}[,\.]\d{2})', tekst_json, re.I)
+            page.goto('https://www.orlen.pl/pl/dla-biznesu/hurtowe-ceny-paliw', timeout=45000, wait_until='networkidle')
+            page.wait_for_timeout(3000)
+            tekst = page.inner_text('body')
+            match = re.search(r'Ekodiesel.*?(\d[\d\s\xa0]{2,5}[,\.]\d{2})', tekst, re.S | re.I)
             if match:
-                kwota = float(match.group(1).replace(',', '.'))
+                kwota = float(match.group(1).replace(' ', '').replace('\xa0', '').replace(',', '.'))
                 if 3500 < kwota < 12000:
-                    return kwota, 'ORLEN (API)'
+                    browser.close()
+                    return kwota, 'ORLEN'
         except Exception as e:
-            print(f"Orlen API ({url}) błąd: {e}")
+            print(f"Orlen Playwright błąd: {e}")
 
-    # Próba 2: Reflex (oficjalne ceny hurtowe Orlenu)
-    try:
-        html = pobierz_raw('https://www.reflex.com.pl/ceny-hurtowe-paliw')
-        tekst = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html))
-        match = re.search(r'(?:Ekodiesel|Olej nap[eę]dowy).*?(\d[\d\s ]{2,5}[,\.]\d{2})', tekst, re.I)
-        if match:
-            kwota = float(match.group(1).replace(' ', '').replace('\xa0', '').replace(',', '.'))
-            if 3500 < kwota < 12000:
-                return kwota, 'ORLEN (Reflex)'
-    except Exception as e:
-        print(f"Reflex błąd: {e}")
+        # Próba 2: e-petrol.pl w prawdziwej przeglądarce
+        try:
+            page.goto('https://www.e-petrol.pl/notowania/rynek-krajowy/ceny-rafinerii', timeout=45000, wait_until='domcontentloaded')
+            page.wait_for_timeout(4000)
+            tekst = page.inner_text('body')
+            match = re.search(r'ON\s*Ekodiesel.*?(\d[\d\s\xa0]{2,5}[,\.]\d{2})', tekst, re.S | re.I)
+            if match:
+                kwota = float(match.group(1).replace(' ', '').replace('\xa0', '').replace(',', '.'))
+                if 3500 < kwota < 12000:
+                    browser.close()
+                    return kwota, 'ORLEN (e-petrol)'
+        except Exception as e:
+            print(f"e-petrol Playwright błąd: {e}")
 
-    # Próba 3: Bankier.pl / notowania hurtowe
-    try:
-        html = pobierz_raw('https://www.bankier.pl/gospodarka/wskazniki-makroekonomiczne/ceny-hurtowe-paliw-pkn-orlen')
-        tekst = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html))
-        match = re.search(r'(?:Ekodiesel|Olej nap[eę]dowy).*?(\d[\d\s ]{2,5}[,\.]\d{2})', tekst, re.I)
-        if match:
-            kwota = float(match.group(1).replace(' ', '').replace('\xa0', '').replace(',', '.'))
-            if 3500 < kwota < 12000:
-                return kwota, 'ORLEN (Bankier)'
-    except Exception as e:
-        print(f"Bankier błąd: {e}")
-
+        browser.close()
     return None, None
 
-netto_1000, zrodlo = szukaj_ceny_orlen()
+netto_1000, zrodlo = szukaj_ceny_playwright()
 
 if netto_1000:
     netto_1l = round(netto_1000 / 1000.0, 4)
@@ -76,4 +60,4 @@ if netto_1000:
         json.dump(wynik, f, ensure_ascii=False, indent=2)
     print("Zapisano nową cenę:", wynik)
 else:
-    raise RuntimeError("Nie udało się pobrać ceny ON Ekodiesel z żadnego źródła!")
+    raise RuntimeError("Nie udało się odczytać ceny ON Ekodiesel w Chromium!")
