@@ -4,11 +4,12 @@ from datetime import datetime
 from playwright.sync_api import sync_playwright
 
 def wyciagnij_kwote_z_tekstu(tekst):
+    # Orlen podaje ceny w formacie "Olej Napędowy Ekodiesel	5 450" (bez groszy) lub z groszami
     for wzorzec in [
-        r'Ekodiesel[^0-9]{0,80}?(\d[\d\s\xa0]{2,5}[,\.]\d{2})',
-        r'Olej\s+nap[eę]dowy[^0-9]{0,80}?(\d[\d\s\xa0]{2,5}[,\.]\d{2})'
+        r'Ekodiesel[^0-9\n]{0,40}?(\d[\d\s\xa0]{2,5}(?:[,\.]\d{2})?)',
+        r'Olej\s+nap[eę]dowy[^0-9\n]{0,40}?(\d[\d\s\xa0]{2,5}(?:[,\.]\d{2})?)'
     ]:
-        match = re.search(wzorzec, tekst, re.S | re.I)
+        match = re.search(wzorzec, tekst, re.I)
         if match:
             raw = match.group(1).replace(' ', '').replace('\xa0', '').replace(',', '.')
             try:
@@ -20,8 +21,6 @@ def wyciagnij_kwote_z_tekstu(tekst):
     return None
 
 def szukaj_ceny_playwright():
-    przechwycone_dane = []
-
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
@@ -30,19 +29,6 @@ def szukaj_ceny_playwright():
             timezone_id='Europe/Warsaw'
         )
         page = context.new_page()
-
-        def obsluz_response(response):
-            try:
-                if 'orlen.pl' in response.url and response.status == 200:
-                    ct = response.headers.get('content-type', '')
-                    if 'json' in ct or 'api' in response.url.lower() or 'fuel' in response.url.lower():
-                        body = response.text()
-                        if 'ekodiesel' in body.lower():
-                            przechwycone_dane.append(body)
-            except Exception:
-                pass
-
-        page.on('response', obsluz_response)
 
         try:
             print("--- Otwieram ORLEN ---")
@@ -53,46 +39,28 @@ def szukaj_ceny_playwright():
                 try:
                     if page.locator(sel).first.is_visible(timeout=1500):
                         page.locator(sel).first.click(timeout=2000)
-                        page.wait_for_timeout(2000)
+                        page.wait_for_timeout(1500)
                         break
                 except Exception:
                     pass
 
-            for raw_json in przechwycone_dane:
-                kwota = wyciagnij_kwote_z_tekstu(raw_json)
-                if kwota:
-                    print(f"Znaleziono w API Orlenu: {kwota}")
-                    browser.close()
-                    return kwota, 'ORLEN'
-
             tekst = page.inner_text('body')
             kwota = wyciagnij_kwote_z_tekstu(tekst)
             if kwota:
-                print(f"Znaleziono na stronie Orlenu: {kwota}")
+                data_match = re.search(r'obowi[aą]zuj[aą]ce\s+od\s+dnia\s+(\d{2}-\d{2}-\d{4})', tekst, re.I)
+                data_str = data_match.group(1).replace('-', '.') if data_match else datetime.now().strftime("%d.%m.%Y")
+                print(f"Znaleziono na ORLEN: {kwota} PLN/m3 (data: {data_str})")
                 browser.close()
-                return kwota, 'ORLEN'
+                return kwota, 'ORLEN', data_str
             else:
-                print("Tekst Orlen po cookies:", repr(tekst[:400]))
+                print("Nie dopasowano w tabeli:", repr(tekst[:800]))
         except Exception as e:
             print(f"Błąd ORLEN: {e}")
 
-        try:
-            print("--- Otwieram Bankier.pl ---")
-            page.goto('https://www.bankier.pl/gospodarka/wskazniki-makroekonomiczne/ceny-hurtowe-paliw-pkn-orlen', timeout=45000, wait_until='domcontentloaded')
-            page.wait_for_timeout(3000)
-            tekst = page.inner_text('body')
-            kwota = wyciagnij_kwote_z_tekstu(tekst)
-            if kwota:
-                print(f"Znaleziono na Bankier.pl: {kwota}")
-                browser.close()
-                return kwota, 'ORLEN (Bankier)'
-        except Exception as e:
-            print(f"Błąd Bankier: {e}")
-
         browser.close()
-    return None, None
+    return None, None, None
 
-netto_1000, zrodlo = szukaj_ceny_playwright()
+netto_1000, zrodlo, data_orlen = szukaj_ceny_playwright()
 
 if netto_1000:
     netto_1l = round(netto_1000 / 1000.0, 4)
@@ -102,7 +70,7 @@ if netto_1000:
         "netto_1l": round(netto_1l, 2),
         "brutto_1l": brutto_1l,
         "pelny_zbiornik_2500": round(brutto_1l * 2500, 2),
-        "data": datetime.now().strftime("%d.%m.%Y"),
+        "data": data_orlen,
         "zrodlo": zrodlo
     }
     with open("cena.json", "w", encoding="utf-8") as f:
