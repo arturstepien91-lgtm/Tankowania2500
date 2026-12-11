@@ -1,7 +1,7 @@
 {
-  "name": "Tankowania2500 v43 PRO",
-  "short_name": "Zbiornik ON",
-  "description": "Zarządzanie paliwem, flotą, kosztami i serwisem — wersja 43 PRO. Stabilna synchronizacja offline-first.",
+  "name": "Tankowania2500 v44 PRO",
+  "short_name": "Tankowania2500",
+  "description": "Zarządzanie paliwem, flotą, kosztami i serwisem — wersja 44 PRO. Stabilna synchronizacja offline-first.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

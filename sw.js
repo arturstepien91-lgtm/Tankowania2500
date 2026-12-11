@@ -1,10 +1,11 @@
-const CACHE_NAME = 'tankowania2500-v43-pro';
+const CACHE_NAME = 'tankowania2500-v44-pro';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './snupi-dystrybutor.png',
   './cena.json'
 ];
 
