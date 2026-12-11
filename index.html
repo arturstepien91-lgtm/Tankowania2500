@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v44 PRO — Stabilna synchronizacja i pełne kopie</title>
+  <title>Tankowania2500 v46 PRO — Narzędzia i eksport danych</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -70,30 +70,18 @@
     }
 
     .brand-icon {
-      width: 48px;
-      height: 48px;
-      flex: 0 0 48px;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #fff7df, #f59e0b);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #b45309);
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+      font-size: 20px;
+      font-weight: 800;
+      color: #0b1120;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
       cursor: pointer;
-    }
-    .brand-icon img { width: 100%; height: 100%; object-fit: cover; object-position: 35% center; }
-    .user-chip-default-label {
-      display: inline-block;
-      margin-top: 3px;
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: rgba(34,197,94,.14);
-      color: #16a34a;
-      font-size: 9px;
-      line-height: 1.2;
-      font-weight: 900;
-      letter-spacing: .25px;
     }
 
     .brand-title {
@@ -866,7 +854,7 @@
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       padding: 6px 4px env(safe-area-inset-bottom, 8px) 4px;
     }
 
@@ -893,6 +881,14 @@
     .nav-item.active {
       color: var(--accent);
     }
+
+
+    .more-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+    .more-tool{min-height:104px;padding:12px 10px;border:1px solid var(--border);border-radius:13px;background:var(--bg-input);color:var(--text);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:5px;cursor:pointer}
+    .more-tool span{font-size:23px;line-height:1.2}
+    .more-tool strong{font-size:13px}
+    .more-tool small{font-size:10.5px;color:var(--text-muted);line-height:1.3}
+    .more-tool:active{transform:scale(.98)}
 
     /* Modals */
     .modal-backdrop {
@@ -1386,6 +1382,16 @@
       display: flex;
     }
 
+
+    /* v46: opcjonalny tryb terenowy – nie zmienia układu standardowego ekranu */
+    body.field-mode { font-size: 17px; }
+    body.field-mode .btn, body.field-mode .nav-item, body.field-mode .more-tool,
+    body.field-mode input, body.field-mode select, body.field-mode textarea {
+      min-height: 50px; font-size: 16px;
+    }
+    body.field-mode .nav-item span.icon { font-size: 23px; }
+    body.field-mode .form-group label { font-size: 14px; }
+    .v46-tool-note { color: var(--text-muted); font-size: 11px; margin-top: 5px; }
   </style>
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
@@ -1427,11 +1433,11 @@
   <!-- Top Header -->
   <header class="app-header">
     <div class="brand">
-      <div class="brand-icon" onclick="openSnupeuszModal()" title="Snupi – opiekun Tankowania2500"><img src="snupi-dystrybutor.png" alt="Snupi przy dystrybutorze" /></div>
+      <div class="brand-icon" onclick="openSnupeuszModal()" title="Snupeusz Studio">ON</div>
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v44 PRO</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v45 PRO</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -1599,7 +1605,6 @@
         <div class="form-group">
           <label>Kto tankuje?</label>
           <div class="user-chips" id="refuelUserChips"></div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">Wybrana osoba zapamiętuje się na tym telefonie. Jeśli tankuje ktoś inny, po prostu wybierz go z listy.</div>
         </div>
 
         <div id="limitWarningBanner" class="alert alert-info hidden"></div>
@@ -1829,26 +1834,41 @@
         <div id="serviceLogsList"></div>
       </div>
     </section>
+
+    <!-- TAB 5: WIĘCEJ – funkcje dodatkowe poza głównym ekranem -->
+    <section id="tab-more" class="hidden">
+      <div class="card">
+        <div class="card-title">🧰 Centrum narzędzi</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:0;">Dodatkowe możliwości aplikacji są tutaj. Główny ekran tankowania pozostaje prosty.</p>
+        <div class="more-tools-grid">
+          <button type="button" class="more-tool" onclick="openChartsModal('all')"><span>📈</span><strong>Wykresy PRO</strong><small>Trendy paliwa i zużycia</small></button>
+          <button type="button" class="more-tool" onclick="openChartsModal('rates')"><span>⛽</span><strong>Spalanie</strong><small>Porównanie pojazdów</small></button>
+          <button type="button" class="more-tool" onclick="openFirebaseModal()"><span>☁️</span><strong>Synchronizacja</strong><small>Status, kopia w chmurze, PUSH</small></button>
+          <button type="button" class="more-tool" onclick="exportBackupJson()"><span>💾</span><strong>Kopia danych</strong><small>Pobierz plik bezpieczeństwa</small></button>
+          <button type="button" class="more-tool" onclick="triggerImportBackupJson()"><span>📥</span><strong>Przywróć dane</strong><small>Wczytaj kopię JSON</small></button>
+          <button type="button" class="more-tool" onclick="openTopupModal()"><span>💰</span><strong>Dopłaty</strong><small>Rozliczenia użytkowników</small></button>
+          <button type="button" class="more-tool" onclick="openAddVehicleModal()"><span>🚜</span><strong>Dodaj pojazd</strong><small>Rozbuduj swoją flotę</small></button>
+          <button type="button" class="more-tool" onclick="openAddServiceModal()"><span>🔧</span><strong>Wpis serwisowy</strong><small>Dodaj czynność obsługową</small></button>
+          <button type="button" class="more-tool" onclick="exportOperationsCsv()"><span>📄</span><strong>Eksport CSV</strong><small>Otwórz dane w Excelu</small></button>
+          <button type="button" class="more-tool" id="fieldModeTool" onclick="toggleFieldMode()"><span>🧤</span><strong>Tryb terenowy</strong><small>Większe pola i przyciski</small></button>
+          <button type="button" class="more-tool" onclick="showDataQualityReport()"><span>🛡️</span><strong>Kontrola danych</strong><small>Sprawdź podejrzane wpisy</small></button>
+        </div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <img src="snupi-dystrybutor.png" alt="Snupi – pomocnik Tankowania2500" style="width:min(230px,75%);height:auto;object-fit:contain;display:block;margin:0 auto 8px;" />
+        <strong>Snupi pilnuje paliwa! 🐶</strong>
+        <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">Tankowania pod kontrolą, a dodatkowe narzędzia zawsze pod łapą.</p>
+      </div>
+    </section>
   </main>
 
-  <!-- Bottom Navigation -->
+  <!-- Dolna nawigacja: ekran tankowania pozostaje bez zmian -->
   <nav class="bottom-nav">
-    <button class="nav-item active" id="nav-refuel" onclick="switchTab('refuel')">
-      <span class="icon">⛽</span>
-      <span>Tankowanie</span>
-    </button>
-    <button class="nav-item" id="nav-history" onclick="switchTab('history')">
-      <span class="icon">📋</span>
-      <span>Historia</span>
-    </button>
-    <button class="nav-item" id="nav-settlements" onclick="switchTab('settlements')">
-      <span class="icon">💰</span>
-      <span>Rozliczenia</span>
-    </button>
-    <button class="nav-item" id="nav-service" onclick="switchTab('service')">
-      <span class="icon">🔧</span>
-      <span>Serwis</span>
-    </button>
+    <button class="nav-item active" id="nav-refuel" onclick="switchTab('refuel')"><span class="icon">⛽</span><span>Start</span></button>
+    <button class="nav-item" id="nav-history" onclick="switchTab('history')"><span class="icon">📋</span><span>Historia</span></button>
+    <button class="nav-item" id="nav-settlements" onclick="switchTab('settlements')"><span class="icon">📊</span><span>Statystyki</span></button>
+    <button class="nav-item" id="nav-service" onclick="switchTab('service')"><span class="icon">🚜</span><span>Pojazdy</span></button>
+    <button class="nav-item" id="nav-more" onclick="switchTab('more')"><span class="icon">☰</span><span>Więcej</span></button>
   </nav>
 
   <!-- Modal: Add Vehicle -->
@@ -2106,7 +2126,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v44 PRO • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v45 PRO • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -2118,14 +2138,14 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v44 PRO",
+        name: "Tankowania2500 v45 PRO",
         short_name: "Zbiornik ON",
         start_url: "./index.html",
         display: "standalone",
         orientation: "portrait",
         background_color: "#0f172a",
         theme_color: "#0f172a",
-        description: "Zarządzanie paliwem, flotą, kosztami i serwisem — v44 PRO. Stabilna synchronizacja offline-first.",
+        description: "Zarządzanie paliwem, flotą, kosztami i serwisem — v45 PRO. Stabilna synchronizacja offline-first.",
         lang: "pl",
         icons: [
           {
@@ -2419,20 +2439,11 @@
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
     const STORAGE_KEY = 'zbiornik_on_2500_v36'; // Klucz bez zmian — zachowuje zgodność ze starszymi instalacjami.
-    const APP_VERSION = 'v44 PRO';
+    const APP_VERSION = 'v46 PRO';
     const SYNC_QUEUE_KEY = 'zbiornik_on_2500_sync_queue_v1';
     const TOMBSTONES_KEY = 'zbiornik_on_2500_tombstones_v1';
     const TANK_CAPACITY = 2500;
     const USERS = ['Artur', 'Józef', 'Teresa', 'Arek', 'Patryk'];
-    // Preferencje są lokalne dla urządzenia: każdy telefon może mieć własnego domyślnego użytkownika i pojazd.
-    const DEVICE_DEFAULT_USER_KEY = 'tankowania2500_device_default_user_v1';
-    const DEVICE_DEFAULT_VEHICLE_KEY = 'tankowania2500_device_default_vehicle_v1';
-    function getDeviceDefaultUser() {
-      try { const saved = localStorage.getItem(DEVICE_DEFAULT_USER_KEY); return USERS.includes(saved) ? saved : USERS[0]; } catch (e) { return USERS[0]; }
-    }
-    function getDeviceDefaultVehicle() {
-      try { return localStorage.getItem(DEVICE_DEFAULT_VEHICLE_KEY) || ''; } catch (e) { return ''; }
-    }
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyAR3abC-PlirjVVeTKaRDIBmd-hsoWc_rc",
@@ -2464,7 +2475,7 @@
     let state = loadLocalState();
     let syncQueue = loadSyncQueue();
     let deletedTombstones = loadTombstones();
-    let selectedRefuelUser = getDeviceDefaultUser();
+    let selectedRefuelUser = (() => { try { const saved = localStorage.getItem('t2500_default_user'); return USERS.includes(saved) ? saved : USERS[0]; } catch(e) { return USERS[0]; } })();
     let pendingPhotoVehicleId = null;
     let firebaseDb = null;
     let unsubOps = null;
@@ -3477,7 +3488,6 @@
         const remPln = balances[u].remainingPln;
         const isNeg = rem < -0.05;
         const active = u === selectedRefuelUser ? 'active' : '';
-        const defaultLabel = u === selectedRefuelUser ? '<span class="user-chip-default-label">DOMYŚLNY NA TYM TELEFONIE</span>' : '';
         const overClass = isNeg ? 'over-limit' : '';
         const mediaHtml = photos[u]
           ? `<img src="${photos[u]}" class="user-tile-img" alt="${escapeHtml(u)}" />`
@@ -3493,7 +3503,6 @@
               <span style="font-size:10px; color:#93c5fd; font-weight:800;">📊</span>
             </div>
             <div class="user-chip-bal ${isNeg ? 'neg' : ''}">${subBal}</div>
-            ${defaultLabel}
           </div>
         `;
       }).join('');
@@ -3545,9 +3554,8 @@
     }
 
     function selectRefuelUser(user) {
-      if (!USERS.includes(user)) return;
       selectedRefuelUser = user;
-      try { localStorage.setItem(DEVICE_DEFAULT_USER_KEY, user); } catch (e) { showToast('Nie udało się zapamiętać użytkownika na tym urządzeniu.'); }
+      try { localStorage.setItem('t2500_default_user', user); } catch(e) {}
       renderRefuelUserChips();
     }
 
@@ -3581,7 +3589,6 @@
 
       const prevRefuel = refuelSel.value;
       const prevFilter = filterSel.value;
-      const deviceDefaultVehicle = getDeviceDefaultVehicle();
 
       const optionsHtml = state.vehicles.map(v => {
         const unit = v.type === 'tractor' ? 'mth' : 'km';
@@ -3591,11 +3598,8 @@
       refuelSel.innerHTML = optionsHtml;
       if (prevRefuel && state.vehicles.some(v => v.id === prevRefuel)) {
         refuelSel.value = prevRefuel;
-      } else if (deviceDefaultVehicle && state.vehicles.some(v => v.id === deviceDefaultVehicle)) {
-        refuelSel.value = deviceDefaultVehicle;
-      }
-      if (refuelSel.value && !deviceDefaultVehicle) {
-        try { localStorage.setItem(DEVICE_DEFAULT_VEHICLE_KEY, refuelSel.value); } catch (e) { /* ustawienie lokalne jest opcjonalne */ }
+      } else {
+        try { const savedVehicle = localStorage.getItem('t2500_default_vehicle'); if (savedVehicle && state.vehicles.some(v => v.id === savedVehicle)) refuelSel.value = savedVehicle; } catch(e) {}
       }
 
       filterSel.innerHTML = `<option value="all">Wszystkie pojazdy</option>` + optionsHtml;
@@ -3617,7 +3621,7 @@
     function selectVehicleTile(vehId) {
       const sel = document.getElementById('refuelVehicle');
       sel.value = vehId;
-      try { localStorage.setItem(DEVICE_DEFAULT_VEHICLE_KEY, vehId); } catch (e) { /* wybór nadal działa do końca sesji */ }
+      try { localStorage.setItem('t2500_default_vehicle', vehId); } catch(e) {}
       onVehicleChange(); checkCounterSanityLive();
     }
 
@@ -3627,6 +3631,7 @@
         sel.value = state.vehicles[0].id;
       }
       const vehId = sel.value;
+      if (vehId) { try { localStorage.setItem('t2500_default_vehicle', vehId); } catch(e) {} }
       const veh = state.vehicles.find(v => v.id === vehId);
       const tilesBox = document.getElementById('refuelVehicleTiles');
 
@@ -5166,9 +5171,11 @@
     // 11. Navigation, Modals & Easter Egg (Snupeusz Studio)
     // =========================================================
     function switchTab(tabName) {
-      ['refuel', 'history', 'settlements', 'service'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
-        document.getElementById(`nav-${t}`).classList.toggle('active', t === tabName);
+      ['refuel', 'history', 'settlements', 'service', 'more'].forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== tabName);
+        if (nav) nav.classList.toggle('active', t === tabName);
       });
       document.getElementById('tankOverviewCard').classList.toggle('hidden', tabName !== 'refuel');
       if (tabName === 'history') renderHistory();
@@ -5269,6 +5276,81 @@
 
     function openSnupeuszModal() {
       document.getElementById('snupeuszModal').classList.add('open');
+    }
+
+    // =========================================================
+    // v46 PRO – eksport CSV, tryb terenowy i kontrola jakości danych
+    // =========================================================
+    function csvCell(value) {
+      const text = value === null || value === undefined ? '' : String(value);
+      return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    function exportOperationsCsv() {
+      const headers = ['Data','Typ','Użytkownik','Pojazd','Litry','Cena za litr','Kwota','Licznik','Notatka'];
+      const rows = [...(state.operations || [])]
+        .sort((a,b) => Number(a.timestamp || 0) - Number(b.timestamp || 0))
+        .map(op => [
+          op.timestamp ? new Date(Number(op.timestamp)).toLocaleString('pl-PL') : '',
+          op.type || '', op.user || '', op.vehicleName || '',
+          Number(op.liters || 0).toString().replace('.', ','),
+          Number(op.pricePerLiter || 0).toFixed(2).replace('.', ','),
+          Number(op.totalPln || 0).toFixed(2).replace('.', ','),
+          op.counter ?? '', op.note || ''
+        ]);
+      const csv = '\ufeff' + [headers, ...rows].map(row => row.map(csvCell).join(';')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Tankowania2500_operacje_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`Wyeksportowano ${rows.length} wpisów do CSV.`);
+    }
+
+    function toggleFieldMode() {
+      const enabled = !document.body.classList.contains('field-mode');
+      document.body.classList.toggle('field-mode', enabled);
+      try { localStorage.setItem('t2500_field_mode', enabled ? '1' : '0'); } catch (e) {}
+      const tool = document.getElementById('fieldModeTool');
+      if (tool) {
+        const small = tool.querySelector('small');
+        if (small) small.textContent = enabled ? 'Włączony – dotknij, aby wyłączyć' : 'Większe pola i przyciski';
+      }
+      showToast(enabled ? 'Włączono tryb terenowy.' : 'Wyłączono tryb terenowy.');
+    }
+
+    function restoreFieldModePreference() {
+      try {
+        const enabled = localStorage.getItem('t2500_field_mode') === '1';
+        document.body.classList.toggle('field-mode', enabled);
+        const tool = document.getElementById('fieldModeTool');
+        const small = tool && tool.querySelector('small');
+        if (small && enabled) small.textContent = 'Włączony – dotknij, aby wyłączyć';
+      } catch (e) {}
+    }
+
+    function showDataQualityReport() {
+      const ops = (state.operations || []).filter(op => op && op.type === 'refuel');
+      const issues = [];
+      const seen = new Map();
+      for (const op of ops) {
+        const liters = Number(op.liters || 0);
+        const price = Number(op.pricePerLiter || 0);
+        const counter = op.counter === null || op.counter === undefined || op.counter === '' ? null : Number(op.counter);
+        if (!(liters > 0)) issues.push(`Wpis ${op.id}: brak prawidłowej ilości litrów.`);
+        if (liters > 500) issues.push(`Wpis ${op.id}: bardzo duże tankowanie (${liters} l) – sprawdź.`);
+        if (price < 0 || price > 20) issues.push(`Wpis ${op.id}: nietypowa cena za litr (${price} zł).`);
+        if (counter !== null && (!Number.isFinite(counter) || counter < 0)) issues.push(`Wpis ${op.id}: nieprawidłowy stan licznika.`);
+        const key = [op.timestamp, op.vehicleId || op.vehicleName, liters, op.user].join('|');
+        if (seen.has(key)) issues.push(`Możliwy duplikat tankowania: ${op.vehicleName || 'pojazd'}, ${liters} l.`);
+        else seen.set(key, true);
+      }
+      const message = issues.length
+        ? `Znaleziono ${issues.length} ostrzeżeń:\\n\\n${issues.slice(0, 15).join('\\n')}${issues.length > 15 ? '\\n… i kolejne.' : ''}`
+        : `Nie wykryto oczywistych nieprawidłowości w ${ops.length} tankowaniach. To kontrola pomocnicza, nie gwarancja poprawności danych.`;
+      alert(message);
     }
 
     // =========================================================
@@ -5754,7 +5836,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td><td>${settleTxt}</td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v44 PRO</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v44 PRO</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong> | Paliwo rolnicze (${analytics.excisePeriodLabel}): <strong>${analytics.agroExciseLiters.toFixed(1)} L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Śr. spalanie</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Elastyczne salda i dopłaty</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Przydział ON</th><th>Zatankowano</th><th>Saldo (L)</th><th>Rozliczenie PLN</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v45 PRO</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v45 PRO</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong> | Paliwo rolnicze (${analytics.excisePeriodLabel}): <strong>${analytics.agroExciseLiters.toFixed(1)} L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Śr. spalanie</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Elastyczne salda i dopłaty</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Przydział ON</th><th>Zatankowano</th><th>Saldo (L)</th><th>Rozliczenie PLN</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -5858,6 +5940,7 @@
     }
 
     // Boot
+    restoreFieldModePreference();
     initOrlenTicker();
     initPinGate();
     updatePushStatusUi();
