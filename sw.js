@@ -1,15 +1,17 @@
-const CACHE_NAME = 'tankowania2500-v43-pro-stable';
+const CACHE_NAME = 'tankowania2500-v43-pro';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './icon-512.png'
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  './cena.json'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -20,9 +22,8 @@ self.addEventListener('activate', (event) => {
           .filter((key) => key !== CACHE_NAME)
           .map((oldKey) => caches.delete(oldKey))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -31,27 +32,41 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Nigdy nie przechwytuj zapytań do Firebase, Firestore ani zewnętrznych skryptów
   if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Network-First dla HTML, żeby telefony od razu pobierały nową wersję
-  if (req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname === '/') {
+  if (
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('index.html') ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('cena.json')
+  ) {
     event.respondWith(
       fetch(req)
         .then((networkRes) => {
-          const resClone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', resClone));
+          if (networkRes && networkRes.ok) {
+            const resClone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              const cacheKey = url.pathname.endsWith('cena.json') ? './cena.json' : './index.html';
+              cache.put(cacheKey, resClone);
+            });
+          }
           return networkRes;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req))
+    caches.match(req).then((cached) => cached || fetch(req).then((networkRes) => {
+      if (networkRes && networkRes.ok) {
+        const resClone = networkRes.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+      }
+      return networkRes;
+    }))
   );
 });
 

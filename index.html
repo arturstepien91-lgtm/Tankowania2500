@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tankowania2500" />
-  <title>Tankowania2500 v42 PRO — Stabilna synchronizacja i pełne kopie</title>
+  <title>Tankowania2500 v43 PRO — Stabilna synchronizacja i pełne kopie</title>
   <link id="pwa-manifest" rel="manifest" />
 
   <!-- Statyczne ładowanie SDK Firebase w <head> (gwarantuje 100% załadowania bez wyścigów i blokad SW) -->
@@ -1419,7 +1419,7 @@
       <div>
         <div class="brand-title">
           Tankowania2500
-          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v42 PRO</span>
+          <span class="version-badge" id="versionBadge" onclick="openSnupeuszModal()" title="Snupeusz Studio">v43 PRO</span>
         </div>
         <div class="brand-sub" id="lastAuditLabel">Zbiornik 2500 L • Live Sync</div>
       </div>
@@ -2093,7 +2093,7 @@
         Nadzoruje każdy litr w zbiorniku 2500 L, pilnuje synchronizacji z chmurą i pisze backend w czystej Javie za podwójną porcję smaczków.
       </p>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:14px;">
-        Build: Tankowania2500 v42 PRO • Engine: SnupeuszJVM 21 LTS
+        Build: Tankowania2500 v43 PRO • Engine: SnupeuszJVM 21 LTS
       </div>
       <button type="button" class="btn btn-primary" onclick="closeModal('snupeuszModal')">Daj smaczka i wróć</button>
     </div>
@@ -2105,19 +2105,39 @@
     // =========================================================
     (function setupPwa() {
       const manifestObj = {
-        name: "Tankowania2500 v42 PRO",
-        short_name: "Tankowania2500",
+        name: "Tankowania2500 v43 PRO",
+        short_name: "Zbiornik ON",
         start_url: "./index.html",
         display: "standalone",
-        background_color: "#0b1120",
+        orientation: "portrait",
+        background_color: "#0f172a",
         theme_color: "#0f172a",
-        description: "Zarządzanie zbiornikiem ON 2500L, limitami użytkowników i serwisem floty",
+        description: "Zarządzanie paliwem, flotą, kosztami i serwisem — v43 PRO. Stabilna synchronizacja offline-first.",
+        lang: "pl",
         icons: [
+          {
+            src: "./icon-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any"
+          },
           {
             src: "./icon-512.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "any maskable"
+            purpose: "any"
+          },
+          {
+            src: "./icon-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "maskable"
+          },
+          {
+            src: "./icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable"
           }
         ]
       };
@@ -2386,7 +2406,7 @@
     // 2. Constants, Hardcoded Firebase Config & Default State
     // =========================================================
     const STORAGE_KEY = 'zbiornik_on_2500_v36'; // Klucz bez zmian — zachowuje zgodność ze starszymi instalacjami.
-    const APP_VERSION = 'v42 PRO';
+    const APP_VERSION = 'v43 PRO';
     const SYNC_QUEUE_KEY = 'zbiornik_on_2500_sync_queue_v1';
     const TOMBSTONES_KEY = 'zbiornik_on_2500_tombstones_v1';
     const TANK_CAPACITY = 2500;
@@ -5701,7 +5721,7 @@
         return `<tr><td>${escapeHtml(u)}</td><td>${b.paidPln.toFixed(0)} zł</td><td>${b.allocatedLiters.toFixed(1)} L</td><td>${b.usedLiters.toFixed(1)} L</td><td><strong>${b.remainingLiters.toFixed(1)} L</strong></td><td>${settleTxt}</td></tr>`;
       }).join('');
 
-      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v42 PRO</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v42 PRO</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong> | Paliwo rolnicze (${analytics.excisePeriodLabel}): <strong>${analytics.agroExciseLiters.toFixed(1)} L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Śr. spalanie</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Elastyczne salda i dopłaty</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Przydział ON</th><th>Zatankowano</th><th>Saldo (L)</th><th>Rozliczenie PLN</th></tr>${userRows}</table></body></html>`;
+      const htmlDoc = `<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>Raport Tankowania2500 v43 PRO</title><style>body{font-family:sans-serif;background:#0f172a;color:#f1f5f9;padding:24px;}table{width:100%;border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #334155;padding:8px 10px;text-align:left;}th{background:#1e293b;color:#fbbf24;}</style></head><body><h1>Raport statystyk — Tankowania2500 v43 PRO</h1><p>Stan zbiornika: <strong>${tankStats.currentLiters.toFixed(1)} / ${TANK_CAPACITY} L</strong> | Średnia cena ON: <strong>${tankStats.avgPrice.toFixed(2)} zł/L</strong> | Paliwo rolnicze (${analytics.excisePeriodLabel}): <strong>${analytics.agroExciseLiters.toFixed(1)} L</strong></p><h2>Pojazdy i maszyny</h2><table><tr><th>Pojazd</th><th>Licznik</th><th>Tankowania</th><th>Pobrano ON</th><th>Śr. spalanie</th><th>Szac. koszt</th></tr>${vehRows}</table><h2>Elastyczne salda i dopłaty</h2><table><tr><th>Osoba</th><th>Wpłacono</th><th>Przydział ON</th><th>Zatankowano</th><th>Saldo (L)</th><th>Rozliczenie PLN</th></tr>${userRows}</table></body></html>`;
 
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
