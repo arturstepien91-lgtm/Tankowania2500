@@ -4113,6 +4113,24 @@
       document.getElementById('editOpModal').classList.add('open');
     }
 
+    function recalculateVehicleCounter(vehId) {
+      const veh = state.vehicles.find(v => v.id === vehId);
+      if (!veh) return;
+
+      const countersFromOps = state.operations
+        .filter(o => o.type === 'refuel' && (o.vehicleId === veh.id || o.vehicleName === veh.name))
+        .map(o => Number(o.counter))
+        .filter(c => !isNaN(c) && c > 0);
+
+      const countersFromService = state.serviceLogs
+        .filter(s => s.vehicleId === veh.id)
+        .map(s => Number(s.counter))
+        .filter(c => !isNaN(c) && c > 0);
+
+      const allCounters = [...countersFromOps, ...countersFromService];
+      veh.counter = allCounters.length ? Math.max(...allCounters) : 0;
+    }
+
     async function saveEditedOperation() {
       const id = document.getElementById('editOpId').value;
       const op = state.operations.find(o => o.id === id);
@@ -4120,24 +4138,32 @@
 
       const note = document.getElementById('editOpNote').value.trim();
       op.note = note;
+      const prevVehicleId = op.vehicleId;
 
       if (op.type === 'refuel') {
         const liters = parseFloat(document.getElementById('editOpLiters').value);
-        const counterVal = parseFloat(document.getElementById('editOpCounter').value);
+        const rawCounter = document.getElementById('editOpCounter').value.trim();
+        const counterVal = rawCounter === '' ? null : parseFloat(rawCounter);
         const vehId = document.getElementById('editOpVehicle').value;
         const veh = state.vehicles.find(v => v.id === vehId);
 
         if (!liters || liters <= 0) return showToast('Podaj poprawną ilość litrów!');
+        if (counterVal !== null && (isNaN(counterVal) || counterVal < 0)) {
+          return showToast('Podaj poprawny stan licznika lub zostaw puste pole!');
+        }
+
         op.user = document.getElementById('editOpUser').value;
+        op.liters = Number(liters.toFixed(2));
+        op.counter = (counterVal !== null && counterVal > 0) ? counterVal : null;
+
         if (veh) {
           op.vehicleId = veh.id;
           op.vehicleName = veh.name;
-          if (!isNaN(counterVal) && counterVal > 0 && counterVal > Number(veh.counter || 0)) {
-            veh.counter = counterVal;
-          }
+          recalculateVehicleCounter(veh.id);
         }
-        op.liters = Number(liters.toFixed(2));
-        op.counter = (!isNaN(counterVal) && counterVal > 0) ? counterVal : null;
+        if (prevVehicleId && prevVehicleId !== op.vehicleId) {
+          recalculateVehicleCounter(prevVehicleId);
+        }
       } else if (op.type === 'delivery') {
         const liters = parseFloat(document.getElementById('editOpMainLiters').value);
         const price = parseFloat(document.getElementById('editOpPrice').value);
@@ -4164,14 +4190,19 @@
       renderAll();
       await pushOperationToCloud(op);
       if (op.type === 'refuel') await pushSettingsToCloud();
-      showToast('Zapisano zmiany we wpisie!');
+      showToast('Zapisano zmiany i zaktualizowano licznik!');
     }
 
     async function deleteOperation(id) {
       if (!confirm('Usunąć ten wpis z historii na wszystkich urządzeniach?')) return;
+      const targetOp = state.operations.find(o => o.id === id);
       state.operations = state.operations.filter(o => o.id !== id);
+      if (targetOp && targetOp.type === 'refuel' && targetOp.vehicleId) {
+        recalculateVehicleCounter(targetOp.vehicleId);
+      }
       renderAll();
       await deleteOperationFromCloud(id);
+      if (targetOp && targetOp.type === 'refuel') await pushSettingsToCloud();
       showToast('Usunięto wpis.');
     }
 
@@ -4582,9 +4613,9 @@
             <span>Szac. koszt</span>
             <strong>${st.totalCost.toFixed(0)} zł</strong>
           </div>
-          <div>
-            <span>Licznik</span>
-            <strong>${veh.counter || 0} ${unit}</strong>
+          <div style="cursor:pointer; border:1px dashed rgba(245, 158, 11, 0.5); border-radius:6px; padding:2px 4px;" onclick="editVehicleCounterFromModal('${veh.id}')" title="Kliknij, aby poprawić przebieg">
+            <span>Licznik ✏️</span>
+            <strong style="color:var(--accent);">${veh.counter || 0} ${unit}</strong>
           </div>
         </div>
         <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px; font-size:12px;">
@@ -4606,6 +4637,25 @@
       `;
 
       document.getElementById('vehicleStatsModal').classList.add('open');
+    }
+
+    async function editVehicleCounterFromModal(vehId) {
+      const veh = state.vehicles.find(v => v.id === vehId);
+      if (!veh) return;
+      const unit = veh.type === 'tractor' ? 'mth' : 'km';
+      const input = prompt(`Popraw stan licznika dla ${veh.name} (${unit}):`, Number(veh.counter || 0));
+      if (input === null) return;
+
+      const parsed = parseFloat(input.replace(',', '.'));
+      if (isNaN(parsed) || parsed < 0) {
+        return showToast('Podaj poprawną wartość (0 lub więcej)!');
+      }
+
+      veh.counter = parsed;
+      renderAll();
+      openVehicleStatsModal(vehId);
+      await pushSettingsToCloud();
+      showToast(`Zaktualizowano licznik: ${parsed} ${unit}`);
     }
 
     function getUserRefuelStats(userName) {
@@ -4868,9 +4918,14 @@
               <div class="fleet-meta">
                 ${v.type === 'tractor' ? 'Maszyna rolnicza' : 'Samochód'} • Licznik: <strong>${v.counter || 0} ${unit}</strong>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); triggerVehiclePhoto('${v.id}')">
-                📷 ${v.photo ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
-              </button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); triggerVehiclePhoto('${v.id}')">
+                  📷 ${v.photo ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); editVehicleCounterPrompt('${v.id}')">
+                  ✏️ Licznik
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -4987,6 +5042,25 @@
       renderAll();
       await pushSettingsToCloud();
       showToast(`Dodano pojazd: ${name}`);
+    }
+
+    async function editVehicleCounterPrompt(vehId) {
+      const veh = state.vehicles.find(v => v.id === vehId);
+      if (!veh) return;
+      const unit = veh.type === 'tractor' ? 'mth' : 'km';
+      const currentVal = Number(veh.counter || 0);
+      const input = prompt(`Podaj nowy stan licznika dla ${veh.name} (${unit}):`, currentVal);
+      if (input === null) return;
+
+      const parsed = parseFloat(input.replace(',', '.'));
+      if (isNaN(parsed) || parsed < 0) {
+        return showToast('Podaj poprawną wartość licznika (0 lub więcej)!');
+      }
+
+      veh.counter = parsed;
+      renderAll();
+      await pushSettingsToCloud();
+      showToast(`Zaktualizowano licznik ${veh.name}: ${parsed} ${unit}`);
     }
 
     function openAddServiceModal() {
